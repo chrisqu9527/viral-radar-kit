@@ -417,8 +417,13 @@ def feishu_create_doc_and_notify(
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="云主机一键向杂志仓库提交 PR 并推送飞书提醒")
-    parser.add_argument("--article", required=True, help="写好的杂志文章 .md 文件路径")
+    parser = argparse.ArgumentParser(description="云主机一键向杂志仓库提交 PR 并推送飞书/微信提醒（支持单篇与批量）")
+    parser.add_argument("--article", default="", help="单篇模式：写好的杂志文章 .md 文件路径")
+    parser.add_argument(
+        "--articles-dir",
+        default="",
+        help="批量模式：存放多篇待发 .md 文章的目录（自动忽略 fact-sheet/titles，一次性推成 1 个合集 PR，只需点 1 次允许）",
+    )
     parser.add_argument("--fact-sheet", default="", help="可选：前置 fact-sheet.md 文件路径")
     parser.add_argument("--titles", default="", help="可选：备选标题 titles.md 文件路径")
     parser.add_argument(
@@ -464,21 +469,56 @@ def main() -> None:
         print("[错误] 未提供 --github-token 或 GITHUB_TOKEN 环境变量。")
         sys.exit(1)
 
-    article_path = Path(args.article)
-    if not article_path.exists():
-        print(f"[错误] 找不到文章文件：{article_path}")
+    # 收集待提交文章列表（兼容单篇 --article 与批量 --articles-dir）
+    article_files: list[Path] = []
+    if args.articles_dir:
+        d = Path(args.articles_dir)
+        if not d.exists() or not d.is_dir():
+            print(f"[错误] 找不到批量稿件目录：{d}")
+            sys.exit(1)
+        for p in sorted(d.glob("*.md")):
+            lower_name = p.name.lower()
+            if "fact-sheet" in lower_name or "fact_sheet" in lower_name or lower_name in ("titles.md", "readme.md"):
+                continue
+            article_files.append(p)
+    elif args.article:
+        p = Path(args.article)
+        if not p.exists():
+            print(f"[错误] 找不到文章文件：{p}")
+            sys.exit(1)
+        article_files.append(p)
+    else:
+        print("[错误] 请提供 --article <文件路径> 或 --articles-dir <目录路径>。")
         sys.exit(1)
 
-    md_text = article_path.read_text(encoding="utf-8")
-    meta = parse_frontmatter(md_text)
-    article_title = meta.get("title") or article_path.stem
-    subtitle = meta.get("subtitle", "")
-    category = meta.get("category", "Investigations")
-    word_count = len(re.findall(r"\b\w+\b", md_text))
+    if not article_files:
+        print("[错误] 未找到可提交的杂志文章 .md 文件。")
+        sys.exit(1)
 
-    slug = sanitize_slug(article_path.stem)
+    parsed_articles: list[Dict[str, Any]] = []
+    for ap in article_files:
+        text = ap.read_text(encoding="utf-8")
+        meta = parse_frontmatter(text)
+        parsed_articles.append(
+            {
+                "path": ap,
+                "slug": sanitize_slug(ap.stem),
+                "text": text,
+                "title": meta.get("title") or ap.stem,
+                "subtitle": meta.get("subtitle", ""),
+                "category": meta.get("category", "Investigations"),
+                "word_count": len(re.findall(r"\b\w+\b", text)),
+            }
+        )
+
+    is_batch = len(parsed_articles) > 1
     today = datetime.date.today().isoformat()
-    branch_name = f"draft/{today}-{slug}"
+    if is_batch:
+        branch_name = f"draft/{today}-batch-{len(parsed_articles)}-articles"
+        pr_title = f"[批量新稿待审 · {len(parsed_articles)}篇] {today} Margin & Myth 精选合集"
+    else:
+        branch_name = f"draft/{today}-{parsed_articles[0]['slug']}"
+        pr_title = f"[新稿待审] {parsed_articles[0]['title']}"
 
     # 1. 在临时目录克隆目标杂志仓库，避免污染当前工作区
     tmp_root = Path(tempfile.mkdtemp(prefix="mm_pr_"))
@@ -492,19 +532,31 @@ def main() -> None:
         run_git(["git", "config", "user.email", "bot@marginandmyth.com"], repo_dir)
         run_git(["git", "checkout", "-b", branch_name], repo_dir)
 
-        # 2. 放入杂志文章与可选的事实底稿
+        # 2. 拷贝全部文章与可选的事实底稿
         articles_dir = repo_dir / "src" / "content" / "articles"
         articles_dir.mkdir(parents=True, exist_ok=True)
-        shutil.copy2(article_path, articles_dir / f"{slug}.md")
+        for item in parsed_articles:
+            shutil.copy2(item["path"], articles_dir / f"{item['slug']}.md")
 
+        # 若批量目录下也有 fact-sheet 文件，一并归档到 editorial_notes/
+        if args.articles_dir:
+            notes_dir = repo_dir / "editorial_notes"
+            for fp in sorted(Path(args.articles_dir).glob("*fact*sheet*.md")):
+                notes_dir.mkdir(exist_ok=True)
+                shutil.copy2(fp, notes_dir / fp.name)
+
+        total_words = sum(a["word_count"] for a in parsed_articles)
         pr_body_parts = [
-            f"## 📰 新稿签发单：{article_title}",
-            f"- **栏目**：`{category}`",
-            f"- **导语**：{subtitle}",
-            f"- **约字数**：{word_count} 词",
-            f"- **文章路径**：`src/content/articles/{slug}.md`",
+            f"## 📰 Margin & Myth 签发单（共 {len(parsed_articles)} 篇 · 总计约 {total_words} 词）",
             "",
+            "| 序号 | 栏目 | 标题 | 约字数 | 文件路径 |",
+            "| :--- | :--- | :--- | :--- | :--- |",
         ]
+        for idx, item in enumerate(parsed_articles, 1):
+            pr_body_parts.append(
+                f"| {idx} | `{item['category']}` | {item['title'].replace('|', ' ')} | {item['word_count']} | `src/content/articles/{item['slug']}.md` |"
+            )
+        pr_body_parts.append("")
 
         if args.titles and Path(args.titles).exists():
             titles_text = Path(args.titles).read_text(encoding="utf-8").strip()
@@ -514,58 +566,161 @@ def main() -> None:
             fs_text = Path(args.fact_sheet).read_text(encoding="utf-8").strip()
             notes_dir = repo_dir / "editorial_notes"
             notes_dir.mkdir(exist_ok=True)
-            shutil.copy2(Path(args.fact_sheet), notes_dir / f"{slug}-fact-sheet.md")
+            shutil.copy2(Path(args.fact_sheet), notes_dir / f"{parsed_articles[0]['slug']}-fact-sheet.md")
             pr_body_parts.extend(["### 事实底稿与反方抗辩自检（Fact Sheet）", "", fs_text[:3000], ""])
 
-        # 3. 提交并推送草稿分支
+        # 3. 一次性提交并推送草稿分支
         run_git(["git", "add", "."], repo_dir)
-        run_git(["git", "commit", "-m", f"稿件草稿：{article_title}"], repo_dir)
-        print(f"-> 正在推送草稿分支 {branch_name} ...")
+        run_git(["git", "commit", "-m", pr_title], repo_dir)
+        print(f"-> 正在推送草稿分支 {branch_name}（共 {len(parsed_articles)} 篇文章）...")
         run_git(["git", "push", "-u", "origin", branch_name], repo_dir)
 
-        # 4. 自动创建 Pull Request
+        # 4. 自动创建 1 个 Pull Request
         print("-> 正在创建 GitHub Pull Request ...")
         pr_res = create_github_pr(
             repo=args.repo,
             token=token,
             head_branch=branch_name,
             base_branch=args.base,
-            title=f"[新稿待审] {article_title}",
+            title=pr_title,
             body="\n".join(pr_body_parts),
         )
         pr_url = pr_res.get("html_url", "")
         print(f"-> PR 创建成功：{pr_url}")
 
-        # 5. 发送飞书（自建应用云文档+私聊卡片 / 群Webhook）与/或微信（Server酱）审稿提醒
+        # 5. 发送飞书（自建应用云文档 + 单张汇总审稿卡片 / 群Webhook）与/或微信提醒
         notified = False
         f_app_id = (args.feishu_app_id or os.environ.get("FEISHU_APP_ID", "")).strip()
         f_app_secret = (args.feishu_app_secret or os.environ.get("FEISHU_APP_SECRET", "")).strip()
         f_receive_id = (args.feishu_receive_id or os.environ.get("FEISHU_RECEIVE_ID", "")).strip()
+
         if f_app_id and f_app_secret and f_receive_id:
-            feishu_create_doc_and_notify(
-                app_id=f_app_id,
-                app_secret=f_app_secret,
-                receive_id=f_receive_id,
-                article_title=article_title,
-                subtitle=subtitle,
-                category=category,
-                word_count=word_count,
-                md_text=md_text,
-                pr_url=pr_url,
-                branch_name=branch_name,
-            )
+            if not is_batch:
+                a0 = parsed_articles[0]
+                feishu_create_doc_and_notify(
+                    app_id=f_app_id,
+                    app_secret=f_app_secret,
+                    receive_id=f_receive_id,
+                    article_title=a0["title"],
+                    subtitle=a0["subtitle"],
+                    category=a0["category"],
+                    word_count=a0["word_count"],
+                    md_text=a0["text"],
+                    pr_url=pr_url,
+                    branch_name=branch_name,
+                )
+            else:
+                # 批量模式：逐篇生成飞书云文档并授权，但只发送 1 张汇总审稿卡片（避免刷屏）
+                try:
+                    f_token = feishu_get_tenant_token(f_app_id, f_app_secret)
+                    doc_links_md: list[str] = []
+                    for idx, item in enumerate(parsed_articles, 1):
+                        doc_link = ""
+                        try:
+                            doc_res = feishu_api_request(
+                                "POST",
+                                "/open-apis/docx/v1/documents",
+                                token=f_token,
+                                payload={"title": f"[待签发] {item['title']}"},
+                            )
+                            doc_id = doc_res["data"]["document"]["document_id"]
+                            doc_link = f"https://feishu.cn/docx/{doc_id}"
+                            blocks = md_to_feishu_blocks(item["text"], subtitle=item["subtitle"], pr_url=pr_url)
+                            for i in range(0, len(blocks), 45):
+                                feishu_api_request(
+                                    "POST",
+                                    f"/open-apis/docx/v1/documents/{doc_id}/blocks/{doc_id}/children",
+                                    token=f_token,
+                                    payload={"children": blocks[i : i + 45]},
+                                )
+                            if f_receive_id.startswith("ou_"):
+                                try:
+                                    feishu_api_request(
+                                        "POST",
+                                        f"/open-apis/drive/v1/permissions/{doc_id}/members?type=docx&need_notification=false",
+                                        token=f_token,
+                                        payload={
+                                            "member_type": "openid",
+                                            "member_id": f_receive_id,
+                                            "perm": "full_access",
+                                        },
+                                    )
+                                except Exception:
+                                    pass
+                            print(f"-> [{idx}/{len(parsed_articles)}] 飞书云文档已建：{doc_link}")
+                        except Exception as de:
+                            print(f"  [警告] 第 {idx} 篇建云文档失败：{de}")
+
+                        if doc_link:
+                            doc_links_md.append(
+                                f"{idx}. [{item['title']}]({doc_link})（`{item['category']}` · {item['word_count']}词）"
+                            )
+                        else:
+                            doc_links_md.append(
+                                f"{idx}. {item['title']}（`{item['category']}` · {item['word_count']}词）"
+                            )
+
+                    receive_type = "chat_id" if f_receive_id.startswith("oc_") else "open_id"
+                    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+                    summary_card = {
+                        "header": {
+                            "title": {
+                                "tag": "plain_text",
+                                "content": f"📰 Margin & Myth 本批 {len(parsed_articles)} 篇新稿待签发",
+                            },
+                            "template": "carmine",
+                        },
+                        "elements": [
+                            {
+                                "tag": "markdown",
+                                "content": (
+                                    f"已全部写入飞书云文档（点击标题直接审阅全文）：\n\n"
+                                    + "\n".join(doc_links_md)
+                                    + f"\n\n**总字数**：约 {total_words} 词 ｜ **提交时间**：{now_str}"
+                                ),
+                            },
+                            {"tag": "hr"},
+                            {
+                                "tag": "action",
+                                "actions": [
+                                    {
+                                        "tag": "button",
+                                        "text": {
+                                            "tag": "plain_text",
+                                            "content": f"🚀 打开合集 PR 一键签发全部 {len(parsed_articles)} 篇",
+                                        },
+                                        "type": "primary",
+                                        "url": pr_url,
+                                    }
+                                ],
+                            },
+                        ],
+                    }
+                    feishu_api_request(
+                        "POST",
+                        f"/open-apis/im/v1/messages?receive_id_type={receive_type}",
+                        token=f_token,
+                        payload={
+                            "receive_id": f_receive_id,
+                            "msg_type": "interactive",
+                            "content": json.dumps(summary_card, ensure_ascii=False),
+                        },
+                    )
+                    print("-> 飞书批量汇总审稿卡片已成功发送！")
+                except Exception as fe:
+                    print(f"  [警告] 飞书批量推送异常：{fe}")
             notified = True
 
         feishu_url = (args.feishu_webhook or os.environ.get("FEISHU_WEBHOOK_URL", "")).strip()
         if feishu_url and pr_url:
             send_feishu_card(
                 webhook_url=feishu_url,
-                article_title=article_title,
-                category=category,
-                word_count=word_count,
+                article_title=pr_title,
+                category=parsed_articles[0]["category"] if not is_batch else f"合集({len(parsed_articles)}篇)",
+                word_count=total_words,
                 pr_url=pr_url,
                 branch_name=branch_name,
-                subtitle=subtitle,
+                subtitle="、".join(a["title"] for a in parsed_articles[:3]),
             )
             notified = True
 
@@ -573,12 +728,12 @@ def main() -> None:
         if sc_key and pr_url:
             send_serverchan_wechat(
                 sendkey_or_url=sc_key,
-                article_title=article_title,
-                category=category,
-                word_count=word_count,
+                article_title=pr_title,
+                category=parsed_articles[0]["category"] if not is_batch else f"合集({len(parsed_articles)}篇)",
+                word_count=total_words,
                 pr_url=pr_url,
                 branch_name=branch_name,
-                subtitle=subtitle,
+                subtitle="；".join(a["title"] for a in parsed_articles[:4]),
             )
             notified = True
 
@@ -586,7 +741,7 @@ def main() -> None:
             print("-> 未配置飞书或 Server酱通知参数，跳过即时消息推送。")
 
         print("\n" + "=" * 60)
-        print("交稿完成！总编只需打开 PR 审阅并点 Merge 即可全球上线：")
+        print(f"全部交稿完成（共 {len(parsed_articles)} 篇）！总编打开 PR 点 Merge 即可全球上线：")
         print(pr_url)
         print("=" * 60)
     finally:
