@@ -1,0 +1,6 @@
+# 手动爆款链接池（每行一个视频 URL，# 开头为注释）
+# 适合放入：你平时刷到的 B站爆款链接、单条 YouTube 爆款链接等
+# 运行方式：python viral_radar.py --manual-only
+# 示例：
+# https://www.youtube.com/watch?v=dQw4w9WgXcQ
+# https://www.bilibili.com/video/BV1xx411c7mD

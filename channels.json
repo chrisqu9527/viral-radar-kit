@@ -1,0 +1,170 @@
+{
+  "finance_margin": {
+    "name": "财经与商业调查（专供 Margin & Myth 频道对标）",
+    "target_channel": "Margin & Myth（英文财经商业调查）",
+    "channels": [
+      {
+        "name": "How Money Works",
+        "handle": "@HowMoneyWorks",
+        "url": "https://www.youtube.com/@HowMoneyWorks/videos",
+        "style": "冷静克制的商业/宏观财经拆解，强数据与逻辑钩子，极适合 Margin & Myth 借鉴选题与叙事节奏"
+      },
+      {
+        "name": "ColdFusion",
+        "handle": "@ColdFusion",
+        "url": "https://www.youtube.com/@ColdFusion/videos",
+        "style": "科技与商业巨头兴衰史、商业丑闻纪录片，电影感旁白与证据链呈现极强"
+      },
+      {
+        "name": "MagnatesMedia",
+        "handle": "@MagnatesMedia",
+        "url": "https://www.youtube.com/@MagnatesMedia/videos",
+        "style": "高张力商业人物传记与帝国崛起/崩塌故事，剪辑与情绪钩子教科书"
+      },
+      {
+        "name": "Coffeezilla",
+        "handle": "@Coffeezilla",
+        "url": "https://www.youtube.com/@Coffeezilla/videos",
+        "style": "硬核金融欺诈与加密骗局调查，真实文件抓拍与资金链追踪典范"
+      },
+      {
+        "name": "Patrick Boyle",
+        "handle": "@PBoyle",
+        "url": "https://www.youtube.com/@PBoyle/videos",
+        "style": "前对冲基金经理视角，英式冷幽默拆解华尔街、金融史与商业荒诞"
+      },
+      {
+        "name": "Company Man",
+        "handle": "@companyman",
+        "url": "https://www.youtube.com/@companyman/videos",
+        "style": "高产稳健的品牌/企业兴衰复盘（如“某某品牌究竟发生了什么”），选题复用率极高"
+      },
+      {
+        "name": "Logically Answered",
+        "handle": "@LogicallyAnswered",
+        "url": "https://www.youtube.com/@LogicallyAnswered/videos",
+        "style": "快节奏商业战略、隐形垄断与房地产/消费品牌内幕拆解"
+      }
+    ]
+  },
+  "history_humanities": {
+    "name": "历史与人文叙事",
+    "target_channel": "中文历史人文长短视频 / 公众号 / 书稿选题",
+    "channels": [
+      {
+        "name": "Kings and Generals",
+        "handle": "@KingsandGenerals",
+        "url": "https://www.youtube.com/@KingsandGenerals/videos",
+        "style": "地图推演 + 宏大历史叙事，擅长战争史、帝国兴衰与冷门文明切片"
+      },
+      {
+        "name": "Fall of Civilizations",
+        "handle": "@FallofCivilizations",
+        "url": "https://www.youtube.com/@FallofCivilizations/videos",
+        "style": "顶级人文纪录片质感，以文明陨落为线索，文学性与史料质感拉满"
+      },
+      {
+        "name": "Epic History TV",
+        "handle": "@EpichistoryTv",
+        "url": "https://www.youtube.com/@EpichistoryTv/videos",
+        "style": "史诗感历史人物与战役纪录片，旁白节奏与情绪递进极佳"
+      },
+      {
+        "name": "History Matters",
+        "handle": "@HistoryMatters",
+        "url": "https://www.youtube.com/@HistoryMatters/videos",
+        "style": "短小精悍的反常识历史提问（如“为什么某国没有做某事”），极适合短视频/竖屏切口"
+      },
+      {
+        "name": "Weird History",
+        "handle": "@WeirdHistory",
+        "url": "https://www.youtube.com/@WeirdHistory/videos",
+        "style": "历史微观切口与日常生活史（古人怎么生活/奇葩制度），大众破圈率极高"
+      },
+      {
+        "name": "toldinstone",
+        "handle": "@toldinstone",
+        "url": "https://www.youtube.com/@toldinstone/videos",
+        "style": "学者型古代史讲述，从建筑/物件/微观切口以小见大讲古罗马与古代世界"
+      }
+    ]
+  },
+  "social_science": {
+    "name": "社科、经济与系统拆解",
+    "target_channel": "深度社科长文 / 知识脱口秀 / B站深度视频",
+    "channels": [
+      {
+        "name": "Vox",
+        "handle": "@Vox",
+        "url": "https://www.youtube.com/@Vox/videos",
+        "style": "解释性新闻标杆，小切口切入社会现象/文化/经济结构，视觉图表教科书"
+      },
+      {
+        "name": "fern",
+        "handle": "@fern-tv",
+        "url": "https://www.youtube.com/@fern-tv/videos",
+        "style": "现象级 3D 纪实动画调查频道，专讲离奇社会事件、底层系统与人性灰度"
+      },
+      {
+        "name": "PolyMatter",
+        "handle": "@PolyMatter",
+        "url": "https://www.youtube.com/@PolyMatter/videos",
+        "style": "极简高级感视听 + 深度制度/经济/社会结构剖析"
+      },
+      {
+        "name": "Wendover Productions",
+        "handle": "@WendoverProductions",
+        "url": "https://www.youtube.com/@WendoverProductions/videos",
+        "style": "物流、基础设施、航空与经济地理硬核拆解，擅长把枯燥系统讲出爽感"
+      },
+      {
+        "name": "Economics Explained",
+        "handle": "@EconomicsExplained",
+        "url": "https://www.youtube.com/@EconomicsExplained/videos",
+        "style": "国家经济体体检与宏观经济学通俗科普，框架感极强"
+      },
+      {
+        "name": "Not Just Bikes",
+        "handle": "@NotJustBikes",
+        "url": "https://www.youtube.com/@NotJustBikes/videos",
+        "style": "城市规划、交通与日常社会学观察，观点犀利、对比强烈、极易引发评论区热议"
+      }
+    ]
+  },
+  "geopolitics": {
+    "name": "时政与地缘政治",
+    "target_channel": "国际时评 / 地缘观察 / 深度专栏",
+    "channels": [
+      {
+        "name": "Johnny Harris",
+        "handle": "@JohnnyHarris",
+        "url": "https://www.youtube.com/@JohnnyHarris/videos",
+        "style": "强个人魅力的调查记者风格，地图动效 + 边境/能源/大国博弈故事化叙事"
+      },
+      {
+        "name": "RealLifeLore",
+        "handle": "@RealLifeLore",
+        "url": "https://www.youtube.com/@RealLifeLore/videos",
+        "style": "高点击率地缘地理与人口/军事推演，标题悬念感与地图信息密度极高"
+      },
+      {
+        "name": "CaspianReport",
+        "handle": "@CaspianReport",
+        "url": "https://www.youtube.com/@CaspianReport/videos",
+        "style": "硬核冷静的地缘战略与国际关系推演，信息纯度极高"
+      },
+      {
+        "name": "neo",
+        "handle": "@neoexplains",
+        "url": "https://www.youtube.com/@neoexplains/videos",
+        "style": "围绕地缘、建筑、能源与重大国际事件的精致视觉解释短片"
+      },
+      {
+        "name": "VisualPolitik EN",
+        "handle": "@VisualPolitikEN",
+        "url": "https://www.youtube.com/@VisualPolitikEN/videos",
+        "style": "高频追踪全球时政热点、贸易战、国家危机与权力博弈，时效性强"
+      }
+    ]
+  }
+}
