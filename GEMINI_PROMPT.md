@@ -17,9 +17,9 @@
 
 > 请在你的远程云主机中执行以下任务：
 > 1. 克隆仓库 `https://github.com/chrisqu9527/viral-radar-kit.git` 并进入目录（官方 API 模式零依赖）；
-> 2. 设置环境变量 `YOUTUBE_API_KEY="把你的AIza密钥贴这里"`，按 5 大赛道各取 Top 2 运行扫描：
->    `python viral_radar.py --engine api --category all --per-category 2`；
-> 3. 读取 `summary.md`、各目录的高赞评论与官方完整逐字稿，用最清晰的列表给我呈上 **1~10 号候选选题**，每条必须包含：
+> 2. 设置环境变量 `YOUTUBE_API_KEY="把你的AIza密钥贴这里"`，运行 YouTube 5 大赛道扫描 + 全网多维财经/Substack/HN/SEC 情报扫描：
+>    `python viral_radar.py --engine api --category all --per-category 2 && python intel_radar.py`；
+> 3. 读取 `summary.md`、各目录的高赞评论与官方完整逐字稿，并结合 `output/*_intel/intel_brief.md` 中的主流财经/Substack/Hacker News/SEC 异动交叉碰撞，用最清晰的列表给我呈上 **1~10 号候选选题**，每条必须包含：
 >    - **编号**（1~10）
 >    - **中文标题**（直白好懂，一眼看清讲什么）
 >    - **拟定英文杂志标题**（65 字符以内，符合 Margin & Myth 质感）
