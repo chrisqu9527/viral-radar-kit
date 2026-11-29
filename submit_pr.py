@@ -18,6 +18,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.error
+import urllib.parse
 import urllib.request
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -167,6 +168,56 @@ def send_feishu_card(
         return False
 
 
+def send_serverchan_wechat(
+    sendkey_or_url: str,
+    article_title: str,
+    category: str,
+    word_count: int,
+    pr_url: str,
+    branch_name: str,
+    subtitle: str = "",
+) -> bool:
+    """通过 Server酱向个人微信发送 Markdown 审稿提醒（支持传入 SendKey 或完整 .send URL）"""
+    raw = sendkey_or_url.strip()
+    if raw.startswith("http://") or raw.startswith("https://"):
+        url = raw
+    else:
+        url = f"https://sctapi.ftqq.com/{raw}.send"
+
+    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+    # Server酱 title 最大 32 字符
+    short_title = f"新稿待审：{article_title}"[:32]
+    desp = (
+        f"### 📰 Margin & Myth 新稿待总编签发\n\n"
+        f"- **文章标题**：{article_title}\n\n"
+        f"- **导语**：{subtitle or '（详见 PR 正文）'}\n\n"
+        f"- **栏目 / 字数**：{category} · 约 {word_count} 词\n\n"
+        f"- **草稿分支**：`{branch_name}`\n\n"
+        f"- **提交时间**：{now_str}\n\n"
+        f"---\n\n"
+        f"👉 **[点击打开 GitHub PR 预览排版并一键 Merge 上线]({pr_url})**"
+    )
+
+    body = urllib.parse.urlencode({"title": short_title, "desp": desp}).encode("utf-8")
+    req = urllib.request.Request(
+        url,
+        data=body,
+        method="POST",
+        headers={"Content-Type": "application/x-www-form-urlencoded; charset=utf-8"},
+    )
+    try:
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            res = json.loads(resp.read().decode("utf-8", errors="replace"))
+            if res.get("code", 0) == 0:
+                print("-> 微信（Server酱）审稿提醒已成功发送！")
+                return True
+            print(f"  [警告] Server酱返回异常：{res}")
+            return False
+    except Exception as e:
+        print(f"  [警告] 发送 Server酱微信提醒失败：{e}")
+        return False
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="云主机一键向杂志仓库提交 PR 并推送飞书提醒")
     parser.add_argument("--article", required=True, help="写好的杂志文章 .md 文件路径")
@@ -187,6 +238,11 @@ def main() -> None:
         "--feishu-webhook",
         default="",
         help="飞书群机器人 Webhook URL（也可通过环境变量 FEISHU_WEBHOOK_URL 传入）",
+    )
+    parser.add_argument(
+        "--serverchan-key",
+        default="",
+        help="Server酱 SendKey 或推送 URL（也可通过环境变量 SERVERCHAN_KEY 传入，直接推微信）",
     )
     args = parser.parse_args()
 
@@ -267,7 +323,7 @@ def main() -> None:
         pr_url = pr_res.get("html_url", "")
         print(f"-> PR 创建成功：{pr_url}")
 
-        # 5. 发送飞书交互卡片提醒
+        # 5. 发送飞书与/或微信（Server酱）审稿提醒
         feishu_url = (args.feishu_webhook or os.environ.get("FEISHU_WEBHOOK_URL", "")).strip()
         if feishu_url and pr_url:
             send_feishu_card(
@@ -279,8 +335,21 @@ def main() -> None:
                 branch_name=branch_name,
                 subtitle=subtitle,
             )
-        elif not feishu_url:
-            print("-> 未配置 FEISHU_WEBHOOK_URL，跳过飞书卡片推送。")
+
+        sc_key = (args.serverchan_key or os.environ.get("SERVERCHAN_KEY", "")).strip()
+        if sc_key and pr_url:
+            send_serverchan_wechat(
+                sendkey_or_url=sc_key,
+                article_title=article_title,
+                category=category,
+                word_count=word_count,
+                pr_url=pr_url,
+                branch_name=branch_name,
+                subtitle=subtitle,
+            )
+
+        if not feishu_url and not sc_key:
+            print("-> 未配置飞书或 Server酱通知参数，跳过即时消息推送。")
 
         print("\n" + "=" * 60)
         print("交稿完成！总编只需打开 PR 审阅并点 Merge 即可全球上线：")
