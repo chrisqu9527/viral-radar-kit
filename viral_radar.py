@@ -1,17 +1,17 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-爆款视频自动雷达与拉片工具（适配 Gemini 云端 Linux 沙盒）
-功能：
-1. 扫描 channels.json 中指定赛道的对标 YouTube 频道
-2. 计算单条视频的“爆款倍率”（播放量 / 频道近期中位数播放量）
-3. 自动挑出 Top N 爆款视频，完成深度拉片：
-   - 抓取并清洗字幕为干净逐字稿（transcript.txt）
-   - 抓取高赞评论区精华（comments.txt）
-   - 下载高清封面（thumbnail.jpg）
-   - 使用 FFmpeg 抽帧拼接 4x4 分镜缩略图墙（storyboard.jpg）
-4. 也支持 --manual-only 模式，直接拆解 manual_links.txt 里的手动链接（如 B站/YouTube 单条视频）
-5. 生成汇总报告 summary.md 并打包为 viral_pack.zip，方便直接交给 Gemini 拆解复刻
+爆款视频自动雷达与拉片工具（双引擎版：官方 YouTube Data API v3 + 本地 yt-dlp）
+核心能力：
+1. 官方合规引擎（--engine api，云端沙盒默认推荐）：
+   - 仅使用 Google 官方 YouTube Data API v3 + 官方封面 CDN，不调用 yt-dlp，不下载视频流
+   - 精准拉取对标频道近期视频元数据、播放量、点赞数、评论数、时长、发布时间
+   - 计算“爆款倍率”（单条播放量 / 频道近期中位数）
+   - 自动下载高清封面（thumbnail.jpg）与 Top 20 高赞评论（comments.txt）
+   - 逐字稿可直接由 Gemini 云端官方通道读取，零拦截、零报错
+2. 本地全功能引擎（--engine ytdlp，适合本地电脑补拉片）：
+   - 除数据/封面/评论外，还支持清洗字幕（transcript.txt）和 FFmpeg 4x4 分镜缩略图墙（storyboard.jpg）
+   - 支持 --manual-only 拆解 manual_links.txt 中的 B站 / YouTube 单条链接
 """
 
 import argparse
@@ -23,15 +23,18 @@ import shutil
 import statistics
 import subprocess
 import sys
+import urllib.error
+import urllib.parse
+import urllib.request
 import zipfile
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from PIL import Image
+YT_API_BASE = "https://www.googleapis.com/youtube/v3"
 
 
 def run_cmd(cmd: List[str], timeout: int = 180) -> subprocess.CompletedProcess:
-    """执行外部命令并返回结果（静默处理编码问题）"""
+    """执行外部命令并返回结果"""
     return subprocess.run(
         cmd,
         stdout=subprocess.PIPE,
@@ -59,6 +62,19 @@ def format_duration(seconds: Optional[float]) -> str:
     return f"{h:02d}:{m:02d}:{s:02d}" if h > 0 else f"{m:02d}:{s:02d}"
 
 
+def parse_iso8601_duration(iso_str: str) -> int:
+    """解析 YouTube API 返回的 ISO 8601 时长（如 PT15M33S -> 933 秒）"""
+    if not iso_str:
+        return 0
+    m = re.match(r"PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?", iso_str)
+    if not m:
+        return 0
+    h = int(m.group(1) or 0)
+    mi = int(m.group(2) or 0)
+    s = int(m.group(3) or 0)
+    return h * 3600 + mi * 60 + s
+
+
 def format_views(views: Optional[int]) -> str:
     """将播放量格式化为易读字符串"""
     if views is None:
@@ -68,6 +84,222 @@ def format_views(views: Optional[int]) -> str:
     if views >= 1_000:
         return f"{views / 1_000:.1f}K"
     return str(views)
+
+
+def http_get_json(url: str, timeout: int = 30) -> Dict[str, Any]:
+    """发起标准 HTTPS GET 请求并解析 JSON"""
+    req = urllib.request.Request(
+        url,
+        headers={"User-Agent": "ViralRadarKit/2.0 (YouTube Data API v3)"},
+    )
+    with urllib.request.urlopen(req, timeout=timeout) as resp:
+        return json.loads(resp.read().decode("utf-8", errors="replace"))
+
+
+def download_file(url: str, dest: Path, timeout: int = 30) -> bool:
+    """下载静态图片文件（如 YouTube 官方封面 CDN）"""
+    try:
+        req = urllib.request.Request(
+            url, headers={"User-Agent": "Mozilla/5.0 (compatible; ViralRadarKit/2.0)"}
+        )
+        with urllib.request.urlopen(req, timeout=timeout) as resp:
+            if resp.status == 200:
+                dest.write_bytes(resp.read())
+                return True
+    except Exception:
+        return False
+    return False
+
+
+# =====================================================================
+# 引擎一：官方 YouTube Data API v3（零拦截，专供 Gemini 云主机使用）
+# =====================================================================
+
+
+def yt_api_request(endpoint: str, params: Dict[str, Any], api_key: str) -> Dict[str, Any]:
+    """调用 YouTube Data API v3"""
+    query = dict(params)
+    query["key"] = api_key
+    url = f"{YT_API_BASE}/{endpoint}?{urllib.parse.urlencode(query)}"
+    return http_get_json(url)
+
+
+def api_resolve_uploads_playlist(handle: str, api_key: str) -> Optional[str]:
+    """通过频道 @handle 获取该频道的上传播放列表 ID（仅消耗 1 配额）"""
+    clean_handle = handle.lstrip("@")
+    try:
+        data = yt_api_request(
+            "channels",
+            {"part": "contentDetails,snippet", "forHandle": clean_handle},
+            api_key,
+        )
+        items = data.get("items") or []
+        if items:
+            return items[0]["contentDetails"]["relatedPlaylists"]["uploads"]
+    except Exception as e:
+        print(f"  [警告] 解析频道 {handle} 失败：{e}")
+    return None
+
+
+def api_fetch_channel_videos(
+    handle: str, api_key: str, recent_count: int = 15
+) -> List[Dict[str, Any]]:
+    """使用官方 API 拉取频道近期视频的精准统计数据（总消耗约 3 配额）"""
+    uploads_id = api_resolve_uploads_playlist(handle, api_key)
+    if not uploads_id:
+        return []
+
+    try:
+        pl_data = yt_api_request(
+            "playlistItems",
+            {
+                "part": "contentDetails",
+                "playlistId": uploads_id,
+                "maxResults": min(recent_count, 50),
+            },
+            api_key,
+        )
+    except Exception as e:
+        print(f"  [警告] 获取播放列表失败：{e}")
+        return []
+
+    video_ids = [
+        it["contentDetails"]["videoId"]
+        for it in (pl_data.get("items") or [])
+        if it.get("contentDetails", {}).get("videoId")
+    ]
+    if not video_ids:
+        return []
+
+    try:
+        v_data = yt_api_request(
+            "videos",
+            {
+                "part": "snippet,statistics,contentDetails",
+                "id": ",".join(video_ids),
+            },
+            api_key,
+        )
+    except Exception as e:
+        print(f"  [警告] 获取视频详情失败：{e}")
+        return []
+
+    videos: List[Dict[str, Any]] = []
+    for item in v_data.get("items") or []:
+        vid = item["id"]
+        snippet = item.get("snippet") or {}
+        stats = item.get("statistics") or {}
+        cdetails = item.get("contentDetails") or {}
+        thumbs = snippet.get("thumbnails") or {}
+        thumb_url = (
+            (thumbs.get("maxres") or {}).get("url")
+            or (thumbs.get("high") or {}).get("url")
+            or (thumbs.get("medium") or {}).get("url")
+            or f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg"
+        )
+        published_at = (snippet.get("publishedAt") or "")[:10]
+        videos.append(
+            {
+                "id": vid,
+                "title": snippet.get("title", "无标题"),
+                "url": f"https://www.youtube.com/watch?v={vid}",
+                "view_count": int(stats.get("viewCount") or 0),
+                "like_count": int(stats.get("likeCount") or 0),
+                "comment_count": int(stats.get("commentCount") or 0),
+                "duration": parse_iso8601_duration(cdetails.get("duration", "")),
+                "upload_date": published_at.replace("-", ""),
+                "description": (snippet.get("description") or "")[:1500],
+                "thumbnail_url": thumb_url,
+            }
+        )
+    return videos
+
+
+def api_deep_analyze_video(
+    video: Dict[str, Any], target_dir: Path, api_key: str
+) -> Dict[str, Any]:
+    """使用官方 API 拉取高清封面与 Top 20 高赞评论（纯合规，零视频流下载）"""
+    target_dir.mkdir(parents=True, exist_ok=True)
+    vid = video["id"]
+    enriched = dict(video)
+    print(f"\n[官方API拉片] {enriched.get('title', vid)}")
+
+    # 1. 下载官方高清封面图
+    thumb_candidates = [
+        f"https://i.ytimg.com/vi/{vid}/maxresdefault.jpg",
+        enriched.get("thumbnail_url", ""),
+        f"https://i.ytimg.com/vi/{vid}/hqdefault.jpg",
+    ]
+    thumb_ok = False
+    for t_url in thumb_candidates:
+        if t_url and download_file(t_url, target_dir / "thumbnail.jpg"):
+            thumb_ok = True
+            break
+    enriched["has_thumbnail"] = thumb_ok
+
+    # 2. 拉取 Top 20 高赞评论（order=relevance，按官方热门排序）
+    try:
+        c_data = yt_api_request(
+            "commentThreads",
+            {
+                "part": "snippet",
+                "videoId": vid,
+                "order": "relevance",
+                "maxResults": 20,
+                "textFormat": "plainText",
+            },
+            api_key,
+        )
+        comments = []
+        for it in c_data.get("items") or []:
+            top = it.get("snippet", {}).get("topLevelComment", {}).get("snippet", {})
+            comments.append(
+                {
+                    "author": top.get("authorDisplayName", "匿名"),
+                    "likes": int(top.get("likeCount") or 0),
+                    "text": (top.get("textDisplay") or "").replace("\n", " ").strip(),
+                }
+            )
+        if comments:
+            comments.sort(key=lambda x: x["likes"], reverse=True)
+            lines = [
+                f"{i}. [{c['likes']} 赞] {c['author']}：{c['text']}"
+                for i, c in enumerate(comments, 1)
+            ]
+            (target_dir / "comments.txt").write_text("\n".join(lines), encoding="utf-8")
+            enriched["has_comments"] = True
+        else:
+            enriched["has_comments"] = False
+    except urllib.error.HTTPError as e:
+        print(f"  [提示] 评论区无法读取（可能已关闭评论）：HTTP {e.code}")
+        enriched["has_comments"] = False
+    except Exception as e:
+        print(f"  [提示] 拉取评论异常：{e}")
+        enriched["has_comments"] = False
+
+    # 保存完整 meta.json
+    (target_dir / "meta.json").write_text(
+        json.dumps(enriched, ensure_ascii=False, indent=2), encoding="utf-8"
+    )
+    return enriched
+
+
+def extract_youtube_id(url: str) -> Optional[str]:
+    """从 YouTube URL 中提取 video_id"""
+    patterns = [
+        r"(?:v=|\/)([0-9A-Za-z_-]{11})(?:[?&/]|$)",
+        r"youtu\.be\/([0-9A-Za-z_-]{11})",
+    ]
+    for pat in patterns:
+        m = re.search(pat, url)
+        if m:
+            return m.group(1)
+    return None
+
+
+# =====================================================================
+# 引擎二：本地 yt-dlp + FFmpeg（适合本地电脑拉取字幕与 4x4 分镜图墙）
+# =====================================================================
 
 
 def clean_vtt_to_text(vtt_path: Path) -> str:
@@ -95,7 +327,6 @@ def clean_vtt_to_text(vtt_path: Path) -> str:
         if "-->" in s or s.isdigit():
             continue
 
-        # 去除 VTT 内联时间戳标签与 HTML 实体
         text = tag_pattern.sub("", s)
         text = (
             text.replace("&nbsp;", " ")
@@ -107,17 +338,14 @@ def clean_vtt_to_text(vtt_path: Path) -> str:
         if not text:
             continue
 
-        # 过滤自动字幕逐行滚动产生的重复文本
         if text == last_text or (last_text and text in last_text):
             continue
         if last_text and last_text in text:
-            # 替换成更完整的行
             if result_lines:
                 result_lines[-1] = text
             last_text = text
             continue
 
-        # 每隔约 30 秒插入一个时间戳标记，便于定位原片节奏
         if current_sec - last_ts_mark >= 30:
             result_lines.append(f"\n[{format_duration(current_sec)}]")
             last_ts_mark = current_sec
@@ -128,10 +356,10 @@ def clean_vtt_to_text(vtt_path: Path) -> str:
     return "\n".join(result_lines).strip()
 
 
-def fetch_channel_recent_videos(
+def ytdlp_fetch_channel_videos(
     channel_url: str, recent_count: int = 15
 ) -> List[Dict[str, Any]]:
-    """快速拉取单个频道最近 N 期视频的基础信息"""
+    """使用 yt-dlp 快速拉取频道近期视频基础信息"""
     cmd = [
         "yt-dlp",
         "--flat-playlist",
@@ -172,82 +400,10 @@ def fetch_channel_recent_videos(
     return videos
 
 
-def scan_channels(
-    config: Dict[str, Any],
-    category: str,
-    recent_count: int,
-    check_latest: int,
-    min_views: int,
-    include_shorts: bool,
-) -> List[Dict[str, Any]]:
-    """扫描目标赛道的所有频道，计算每条新视频的爆款倍率"""
-    categories = list(config.keys()) if category == "all" else [category]
-    candidates: List[Dict[str, Any]] = []
-
-    for cat_key in categories:
-        if cat_key not in config:
-            print(f"[警告] 未找到赛道：{cat_key}，已跳过")
-            continue
-        cat_info = config[cat_key]
-        print(f"\n=== 正在扫描赛道：{cat_info['name']} ({cat_key}) ===")
-
-        for ch in cat_info["channels"]:
-            ch_name = ch["name"]
-            ch_url = ch["url"]
-            print(f"-> 扫描频道：{ch_name} ({ch['handle']}) ...")
-            videos = fetch_channel_recent_videos(ch_url, recent_count=recent_count)
-            if not videos:
-                continue
-
-            # 过滤掉 Shorts（默认只统计 >= 90 秒的中长视频）
-            valid_videos = [
-                v
-                for v in videos
-                if v["view_count"] > 0 and (include_shorts or v["duration"] >= 90)
-            ]
-            if len(valid_videos) < 3:
-                print(f"   有效视频不足 3 条，跳过基准计算")
-                continue
-
-            # 计算该频道近期播放量中位数作为基线
-            median_views = int(statistics.median([v["view_count"] for v in valid_videos]))
-            if median_views <= 0:
-                continue
-
-            # 只在最新发布的 check_latest 期里找跑赢大盘的爆款
-            for idx, v in enumerate(valid_videos[:check_latest]):
-                if v["view_count"] < min_views:
-                    continue
-                ratio = round(v["view_count"] / median_views, 2)
-                candidates.append(
-                    {
-                        "category": cat_key,
-                        "category_name": cat_info["name"],
-                        "channel_name": ch_name,
-                        "channel_handle": ch["handle"],
-                        "channel_style": ch.get("style", ""),
-                        "id": v["id"],
-                        "title": v["title"],
-                        "url": v["url"],
-                        "view_count": v["view_count"],
-                        "median_views": median_views,
-                        "viral_ratio": ratio,
-                        "duration": v["duration"],
-                        "recent_rank": idx + 1,
-                    }
-                )
-            print(
-                f"   完成：有效样本 {len(valid_videos)} 条，中位数播放 {format_views(median_views)}"
-            )
-
-    # 按爆款倍率从高到低排序，同倍率按绝对播放量排序
-    candidates.sort(key=lambda x: (x["viral_ratio"], x["view_count"]), reverse=True)
-    return candidates
-
-
 def create_storyboard(video_path: Path, out_image: Path, cols: int = 4, rows: int = 4) -> bool:
-    """使用 FFmpeg 等间隔抽取 16 帧并用 Pillow 拼成 4x4 分镜缩略图墙"""
-    # 先用 ffprobe 获取视频精确时长
+    """使用 FFmpeg 等间隔抽取 16 帧并拼成 4x4 分镜缩略图墙"""
+    from PIL import Image
+
     probe_cmd = [
         "ffprobe",
         "-v",
@@ -271,7 +427,6 @@ def create_storyboard(video_path: Path, out_image: Path, cols: int = 4, rows: in
     tmp_dir = video_path.parent / "_frames_tmp"
     tmp_dir.mkdir(exist_ok=True)
 
-    # 避开首尾各 2% 黑屏，均匀抽取 16 个时间点
     start_t = duration * 0.02
     end_t = duration * 0.98
     step = (end_t - start_t) / max(total_frames - 1, 1)
@@ -301,7 +456,6 @@ def create_storyboard(video_path: Path, out_image: Path, cols: int = 4, rows: in
         shutil.rmtree(tmp_dir, ignore_errors=True)
         return False
 
-    # 统一缩放到 480x270（16:9）并拼接成高清分镜墙
     cell_w, cell_h = 480, 270
     canvas = Image.new("RGB", (cols * cell_w, rows * cell_h), (18, 18, 18))
 
@@ -321,15 +475,14 @@ def create_storyboard(video_path: Path, out_image: Path, cols: int = 4, rows: in
     return True
 
 
-def deep_analyze_video(
+def ytdlp_deep_analyze_video(
     video: Dict[str, Any], target_dir: Path, skip_frames: bool = False
 ) -> Dict[str, Any]:
-    """对单条入选爆款视频执行深度拉片：元数据、评论、字幕、封面、分镜墙"""
+    """使用 yt-dlp + FFmpeg 执行本地深度拉片"""
     target_dir.mkdir(parents=True, exist_ok=True)
     url = video["url"]
-    print(f"\n[深度拉片] {video.get('title', url)}")
+    print(f"\n[本地深度拉片] {video.get('title', url)}")
 
-    # 1. 下载元数据、高赞评论、封面与字幕（不下载正片）
     info_template = str(target_dir / "source.%(ext)s")
     cmd = [
         "yt-dlp",
@@ -356,7 +509,6 @@ def deep_analyze_video(
     if proc.returncode != 0:
         print(f"  [警告] 元数据/字幕抓取存在异常：{proc.stderr.strip()[:200]}")
 
-    # 2. 解析 info.json 并提取高赞评论
     info_files = list(target_dir.glob("*.info.json"))
     enriched = dict(video)
     if info_files:
@@ -373,7 +525,6 @@ def deep_analyze_video(
             enriched["duration"] = info_data.get("duration") or enriched.get("duration", 0)
             enriched["description"] = (info_data.get("description") or "")[:1500]
 
-            # 保存前 20 条高赞评论
             comments = info_data.get("comments") or []
             if comments:
                 comments.sort(key=lambda c: c.get("like_count") or 0, reverse=True)
@@ -387,19 +538,15 @@ def deep_analyze_video(
                 enriched["has_comments"] = True
         except Exception as e:
             print(f"  [警告] 解析 info.json 失败：{e}")
-        # 删除体积较大的原始 info.json，保留精简 meta.json
         info_files[0].unlink(missing_ok=True)
 
-    # 3. 整理封面图
     jpg_thumbs = [p for p in target_dir.glob("source*.jpg")]
     if jpg_thumbs:
         jpg_thumbs[0].rename(target_dir / "thumbnail.jpg")
         enriched["has_thumbnail"] = True
 
-    # 4. 清洗字幕为干净逐字稿（优先人工英/中文字幕）
     vtt_files = sorted(target_dir.glob("*.vtt"))
     if vtt_files:
-        # 优先选择中文或英文主字幕
         chosen_vtt = vtt_files[0]
         for pref in (".zh-Hans.", ".zh-CN.", ".en.", ".en-US."):
             matched = [f for f in vtt_files if pref in f.name]
@@ -410,13 +557,11 @@ def deep_analyze_video(
         (target_dir / "transcript.txt").write_text(transcript_text, encoding="utf-8")
         enriched["has_transcript"] = True
         enriched["transcript_chars"] = len(transcript_text)
-        # 清理原始 vtt 文件保持目录整洁
         for vf in vtt_files:
             vf.unlink(missing_ok=True)
     else:
         enriched["has_transcript"] = False
 
-    # 5. 下载 360p 轻量视频并用 FFmpeg 抽帧拼接分镜墙，随后立即删除临时视频
     if not skip_frames:
         print("  -> 正在下载轻量视频并抽取 4x4 分镜图...")
         tmp_video = target_dir / "_tmp_video.mp4"
@@ -437,23 +582,106 @@ def deep_analyze_video(
             tmp_video.unlink(missing_ok=True)
         else:
             enriched["has_storyboard"] = False
-            print("  [提示] 轻量视频下载失败，跳过分镜抽帧（不影响字幕与封面拆解）")
+            print("  [提示] 轻量视频下载失败，跳过分镜抽帧")
 
-    # 保存精简 meta.json
     (target_dir / "meta.json").write_text(
         json.dumps(enriched, ensure_ascii=False, indent=2), encoding="utf-8"
     )
     return enriched
 
 
+# =====================================================================
+# 公共流程：扫描筛选、生成报告与打包
+# =====================================================================
+
+
+def scan_channels(
+    config: Dict[str, Any],
+    category: str,
+    recent_count: int,
+    check_latest: int,
+    min_views: int,
+    include_shorts: bool,
+    engine: str,
+    api_key: str,
+) -> List[Dict[str, Any]]:
+    """扫描目标赛道的所有频道并计算爆款倍率"""
+    categories = list(config.keys()) if category == "all" else [category]
+    candidates: List[Dict[str, Any]] = []
+
+    for cat_key in categories:
+        if cat_key not in config:
+            print(f"[警告] 未找到赛道：{cat_key}，已跳过")
+            continue
+        cat_info = config[cat_key]
+        print(f"\n=== 正在扫描赛道：{cat_info['name']} ({cat_key}) [引擎: {engine}] ===")
+
+        for ch in cat_info["channels"]:
+            ch_name = ch["name"]
+            ch_handle = ch["handle"]
+            ch_url = ch["url"]
+            print(f"-> 扫描频道：{ch_name} ({ch_handle}) ...")
+
+            if engine == "api":
+                videos = api_fetch_channel_videos(ch_handle, api_key, recent_count=recent_count)
+            else:
+                videos = ytdlp_fetch_channel_videos(ch_url, recent_count=recent_count)
+
+            if not videos:
+                continue
+
+            valid_videos = [
+                v
+                for v in videos
+                if v["view_count"] > 0 and (include_shorts or v["duration"] >= 90)
+            ]
+            if len(valid_videos) < 3:
+                print("   有效视频不足 3 条，跳过基准计算")
+                continue
+
+            median_views = int(statistics.median([v["view_count"] for v in valid_videos]))
+            if median_views <= 0:
+                continue
+
+            for idx, v in enumerate(valid_videos[:check_latest]):
+                if v["view_count"] < min_views:
+                    continue
+                ratio = round(v["view_count"] / median_views, 2)
+                row = dict(v)
+                row.update(
+                    {
+                        "category": cat_key,
+                        "category_name": cat_info["name"],
+                        "channel_name": ch_name,
+                        "channel_handle": ch_handle,
+                        "channel_style": ch.get("style", ""),
+                        "median_views": median_views,
+                        "viral_ratio": ratio,
+                        "recent_rank": idx + 1,
+                    }
+                )
+                candidates.append(row)
+
+            print(
+                f"   完成：有效样本 {len(valid_videos)} 条，中位数播放 {format_views(median_views)}"
+            )
+
+    candidates.sort(key=lambda x: (x["viral_ratio"], x["view_count"]), reverse=True)
+    return candidates
+
+
 def write_summary_report(
-    out_root: Path, results: List[Dict[str, Any]], all_candidates: List[Dict[str, Any]]
+    out_root: Path,
+    results: List[Dict[str, Any]],
+    all_candidates: List[Dict[str, Any]],
+    engine: str,
 ) -> None:
-    """生成 Markdown 汇总报告，供用户和 Gemini 直接阅读"""
+    """生成 Markdown 汇总报告"""
     today = datetime.date.today().isoformat()
     lines = [
         f"# 爆款雷达扫描报告（{today}）",
         "",
+        f"- 采集引擎：**{'YouTube Data API v3（官方合规模式）' if engine == 'api' else 'yt-dlp + FFmpeg（本地全功能模式）'}**",
         f"- 本次深度拉片数量：**{len(results)} 条**",
         f"- 候选池扫描总数：**{len(all_candidates)} 条**",
         "",
@@ -482,6 +710,7 @@ def write_summary_report(
         lines.append(
             f"- **数据**：播放 {format_views(item.get('view_count'))} / "
             f"点赞 {format_views(item.get('like_count'))} / "
+            f"评论 {format_views(item.get('comment_count'))} / "
             f"发布日期 {item.get('upload_date', '未知')} / 时长 {format_duration(item.get('duration'))}"
         )
         if item.get("channel_style"):
@@ -528,6 +757,7 @@ def load_manual_links(path: Path) -> List[Dict[str, Any]]:
         s = line.strip()
         if not s or s.startswith("#"):
             continue
+        yt_id = extract_youtube_id(s)
         items.append(
             {
                 "category": "manual",
@@ -535,7 +765,7 @@ def load_manual_links(path: Path) -> List[Dict[str, Any]]:
                 "channel_name": "待识别",
                 "title": s,
                 "url": s,
-                "id": sanitize_filename(s[-15:], 15),
+                "id": yt_id or sanitize_filename(s[-15:], 15),
                 "viral_ratio": 0,
             }
         )
@@ -543,7 +773,18 @@ def load_manual_links(path: Path) -> List[Dict[str, Any]]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="爆款视频自动雷达与拉片工具")
+    parser = argparse.ArgumentParser(description="爆款视频自动雷达与拉片工具（双引擎版）")
+    parser.add_argument(
+        "--engine",
+        choices=["auto", "api", "ytdlp"],
+        default="auto",
+        help="采集引擎：auto（有 API Key 时优先官方 API）/ api（纯官方 YouTube API v3）/ ytdlp（本地全功能）",
+    )
+    parser.add_argument(
+        "--api-key",
+        default="",
+        help="YouTube Data API v3 Key（也可通过环境变量 YOUTUBE_API_KEY 传入）",
+    )
     parser.add_argument(
         "--config", default="channels.json", help="对标频道配置文件路径（默认 channels.json）"
     )
@@ -566,7 +807,7 @@ def main() -> None:
         "--include-shorts", action="store_true", help="是否包含 90 秒以内的 Shorts 短视频"
     )
     parser.add_argument(
-        "--skip-frames", action="store_true", help="跳过 FFmpeg 抽帧（极速模式，仅抓字幕封面评论）"
+        "--skip-frames", action="store_true", help="跳过 FFmpeg 抽帧（仅 ytdlp 模式生效）"
     )
     parser.add_argument(
         "--manual-only",
@@ -577,6 +818,16 @@ def main() -> None:
         "--manual-file", default="manual_links.txt", help="手动链接池文件路径"
     )
     args = parser.parse_args()
+
+    api_key = (args.api_key or os.environ.get("YOUTUBE_API_KEY", "")).strip()
+    if args.engine == "auto":
+        engine = "api" if api_key else "ytdlp"
+    else:
+        engine = args.engine
+
+    if engine == "api" and not api_key:
+        print("[错误] 当前选择了官方 API 模式，但未提供 --api-key 或 YOUTUBE_API_KEY 环境变量。")
+        sys.exit(1)
 
     today = datetime.date.today().isoformat()
     out_root = Path("output") / f"{today}_{args.category}"
@@ -603,10 +854,11 @@ def main() -> None:
             check_latest=args.check_latest,
             min_views=args.min_views,
             include_shorts=args.include_shorts,
+            engine=engine,
+            api_key=api_key,
         )
         targets = all_candidates[: args.top]
 
-        # 如果 manual_links.txt 里也有链接，顺便追加到拉片列表
         manual_extra = load_manual_links(Path(args.manual_file))
         if manual_extra:
             print(f"\n[提示] 检测到 manual_links.txt 中有 {len(manual_extra)} 条手动链接，已一并加入拉片。")
@@ -620,15 +872,18 @@ def main() -> None:
     for idx, item in enumerate(targets, 1):
         folder_name = f"top_{idx:02d}_{sanitize_filename(item.get('id', str(idx)), 20)}"
         item_dir = out_root / folder_name
-        enriched = deep_analyze_video(item, item_dir, skip_frames=args.skip_frames)
+        if engine == "api":
+            enriched = api_deep_analyze_video(item, item_dir, api_key=api_key)
+        else:
+            enriched = ytdlp_deep_analyze_video(item, item_dir, skip_frames=args.skip_frames)
         enriched["folder_name"] = folder_name
         results.append(enriched)
 
-    write_summary_report(out_root, results, all_candidates)
+    write_summary_report(out_root, results, all_candidates, engine=engine)
     zip_path = pack_zip(out_root)
 
     print("\n" + "=" * 60)
-    print(f"全部完成！共深度拉片 {len(results)} 条爆款视频。")
+    print(f"全部完成！引擎：{engine}，共拉片 {len(results)} 条爆款视频。")
     print(f"汇总报告：{out_root / 'summary.md'}")
     print(f"成品压缩包：{zip_path}")
     print("=" * 60)
