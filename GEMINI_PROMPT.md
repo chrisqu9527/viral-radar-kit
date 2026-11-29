@@ -54,13 +54,16 @@
 > 1. 生成 `fact-sheet.md`（A/B/C/D 变体、3–5 个一手数据锚点、Steelman 反方抗辩压力测试）；
 > 2. 生成 `titles.md`（5 个 65 字符以内的英文杂志级标题 + 副标题）；
 > 3. 生成 `<slug>.md`（1,800–2,800 英文词，顶部带完全符合 Astro 杂志站要求的 YAML Frontmatter；**严格执行英文长破折号 `—` 零容忍、英文 AI 套路词零容忍、单段 ≤4 句**）；
-> 4. **不要打包 zip**！直接设置临时环境变量并运行自动交稿脚本，推送到我的杂志仓库开 PR 并发送微信（Server酱）提醒：
+> 4. **不要打包 zip**！直接设置临时环境变量并运行自动交稿脚本，推送到我的杂志仓库开 PR + 自动生成飞书云文档 + 飞书私聊双按钮卡片通知（可选同时推微信）：
 >    ```bash
 >    export GITHUB_TOKEN="把你的细粒度GitHub_Token贴这里"
->    export SERVERCHAN_KEY="把你的Server酱SendKey贴这里"
+>    export FEISHU_APP_ID="把你的飞书自建应用AppID贴这里"
+>    export FEISHU_APP_SECRET="把你的飞书自建应用AppSecret贴这里"
+>    export FEISHU_RECEIVE_ID="把你的飞书open_id(ou_开头)或群chat_id(oc_开头)贴这里"
+>    # 可选：同时推送个人微信
+>    # export SERVERCHAN_KEY="把你的Server酱SendKey贴这里"
 >    python submit_pr.py --article <slug>.md --fact-sheet fact-sheet.md --titles titles.md --repo chrisqu9527/margin-myth-magazine
 >    ```
->    *（如需同时推飞书群，可额外加上 `export FEISHU_WEBHOOK_URL="..."`）*
 > 5. 完成后直接把 PR 链接发给我即可。
 
 *（注：如果要写**中文**头条精选长文，只需把风格文件换成 `style_guides/cshu_toutiao_jingxuan.md` 即可。）*

@@ -218,6 +218,204 @@ def send_serverchan_wechat(
         return False
 
 
+# =====================================================================
+# 飞书自建应用完整通道：自动建飞书云文档 + 写入正文 + 授权 + 私聊双按钮卡片
+# =====================================================================
+
+
+def feishu_api_request(
+    method: str,
+    path: str,
+    token: str = "",
+    payload: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    """调用飞书开放平台 REST API"""
+    url = f"https://open.feishu.cn{path}"
+    headers = {"Content-Type": "application/json; charset=utf-8"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    data = json.dumps(payload, ensure_ascii=False).encode("utf-8") if payload is not None else None
+    req = urllib.request.Request(url, data=data, method=method, headers=headers)
+    with urllib.request.urlopen(req, timeout=30) as resp:
+        res = json.loads(resp.read().decode("utf-8", errors="replace"))
+    if res.get("code", 0) != 0:
+        raise RuntimeError(f"飞书接口 {path} 返回错误：{res.get('code')} - {res.get('msg')}")
+    return res
+
+
+def feishu_get_tenant_token(app_id: str, app_secret: str) -> str:
+    """获取飞书自建应用 tenant_access_token"""
+    res = feishu_api_request(
+        "POST",
+        "/open-apis/auth/v3/tenant_access_token/internal",
+        payload={"app_id": app_id, "app_secret": app_secret},
+    )
+    return res["tenant_access_token"]
+
+
+def md_to_feishu_blocks(md_text: str, subtitle: str = "", pr_url: str = "") -> list[Dict[str, Any]]:
+    """将 Markdown 正文转为飞书 Docx 标准块（支持二级标题、引用块、普通段落）"""
+    # 剥离顶部 YAML Frontmatter
+    body = re.sub(r"^---\s*\n.*?\n---\s*\n?", "", md_text, count=1, flags=re.DOTALL).strip()
+    blocks: list[Dict[str, Any]] = []
+
+    def make_text_block(content: str, block_type: int = 2, key: str = "text") -> Dict[str, Any]:
+        clean = re.sub(r"\*\*(.*?)\*\*", r"\1", content).strip()
+        return {
+            "block_type": block_type,
+            key: {"elements": [{"text_run": {"content": clean[:1800]}}]},
+        }
+
+    # 顶部插入导语与 PR 签发链接说明
+    if subtitle:
+        blocks.append(make_text_block(f"导语：{subtitle}", block_type=15, key="quote"))
+    if pr_url:
+        blocks.append(make_text_block(f"GitHub PR 签发地址：{pr_url}"))
+
+    # 按空行切分 Markdown 块
+    for chunk in re.split(r"\n\s*\n", body):
+        chunk = chunk.strip()
+        if not chunk:
+            continue
+        if chunk.startswith("### "):
+            blocks.append(make_text_block(chunk[4:].strip(), block_type=5, key="heading3"))
+        elif chunk.startswith("## "):
+            blocks.append(make_text_block(chunk[3:].strip(), block_type=4, key="heading2"))
+        elif chunk.startswith("# "):
+            blocks.append(make_text_block(chunk[2:].strip(), block_type=3, key="heading1"))
+        elif chunk.startswith(">"):
+            quote_text = " ".join(line.lstrip("> ").strip() for line in chunk.splitlines())
+            blocks.append(make_text_block(quote_text, block_type=15, key="quote"))
+        else:
+            para = " ".join(line.strip() for line in chunk.splitlines())
+            blocks.append(make_text_block(para, block_type=2, key="text"))
+
+    return blocks
+
+
+def feishu_create_doc_and_notify(
+    app_id: str,
+    app_secret: str,
+    receive_id: str,
+    article_title: str,
+    subtitle: str,
+    category: str,
+    word_count: int,
+    md_text: str,
+    pr_url: str,
+    branch_name: str,
+) -> Optional[str]:
+    """完整飞书自建应用流程：建云文档 -> 写全文 -> 授权可编辑 -> 发私聊/群双按钮审稿卡片"""
+    try:
+        token = feishu_get_tenant_token(app_id, app_secret)
+    except Exception as e:
+        print(f"  [警告] 获取飞书应用 Token 失败：{e}")
+        return None
+
+    doc_url = ""
+    # 1. 创建飞书云文档并写入完整正文
+    try:
+        doc_res = feishu_api_request(
+            "POST",
+            "/open-apis/docx/v1/documents",
+            token=token,
+            payload={"title": f"[待签发] {article_title}"},
+        )
+        doc_id = doc_res["data"]["document"]["document_id"]
+        doc_url = f"https://feishu.cn/docx/{doc_id}"
+
+        blocks = md_to_feishu_blocks(md_text, subtitle=subtitle, pr_url=pr_url)
+        # 飞书单次接口最多写入 50 个 block，自动分批写入
+        for i in range(0, len(blocks), 45):
+            batch = blocks[i : i + 45]
+            feishu_api_request(
+                "POST",
+                f"/open-apis/docx/v1/documents/{doc_id}/blocks/{doc_id}/children",
+                token=token,
+                payload={"children": batch},
+            )
+        print(f"-> 飞书云文档已创建并写入全文：{doc_url}")
+
+        # 2. 授予接收人编辑权限（若 receive_id 为个人 open_id）
+        if receive_id.startswith("ou_"):
+            try:
+                feishu_api_request(
+                    "POST",
+                    f"/open-apis/drive/v1/permissions/{doc_id}/members?type=docx&need_notification=false",
+                    token=token,
+                    payload={
+                        "member_type": "openid",
+                        "member_id": receive_id,
+                        "perm": "full_access",
+                    },
+                )
+            except Exception as perm_err:
+                print(f"  [提示] 文档自动授权未生效（可在应用权限开启 drive:permission）：{perm_err}")
+    except Exception as e:
+        print(f"  [警告] 创建/写入飞书云文档失败（将继续发送飞书审稿卡片）：{e}")
+
+    # 3. 发送飞书交互卡片（私聊 ou_ 或群聊 oc_ 自动识别）
+    receive_type = "chat_id" if receive_id.startswith("oc_") else "open_id"
+    now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
+
+    actions = []
+    if doc_url:
+        actions.append(
+            {
+                "tag": "button",
+                "text": {"tag": "plain_text", "content": "📄 在飞书云文档中审阅全文"},
+                "type": "primary",
+                "url": doc_url,
+            }
+        )
+    if pr_url:
+        actions.append(
+            {
+                "tag": "button",
+                "text": {"tag": "plain_text", "content": "🚀 打开 GitHub PR 一键签发"},
+                "type": "default" if doc_url else "primary",
+                "url": pr_url,
+            }
+        )
+
+    card_obj = {
+        "header": {
+            "title": {"tag": "plain_text", "content": "📰 Margin & Myth 新稿待总编签发"},
+            "template": "carmine",
+        },
+        "elements": [
+            {
+                "tag": "markdown",
+                "content": (
+                    f"**标题**：{article_title}\n"
+                    f"**导语**：{subtitle or '（详见飞书云文档全文）'}\n"
+                    f"**栏目**：{category}  |  **约字数**：{word_count} 词  |  **分支**：`{branch_name}`\n"
+                    f"**提交时间**：{now_str}"
+                ),
+            },
+            {"tag": "hr"},
+            {"tag": "action", "actions": actions},
+        ],
+    }
+
+    try:
+        feishu_api_request(
+            "POST",
+            f"/open-apis/im/v1/messages?receive_id_type={receive_type}",
+            token=token,
+            payload={
+                "receive_id": receive_id,
+                "msg_type": "interactive",
+                "content": json.dumps(card_obj, ensure_ascii=False),
+            },
+        )
+        print("-> 飞书私聊/群审稿卡片已成功发送！")
+    except Exception as e:
+        print(f"  [警告] 发送飞书应用卡片失败：{e}")
+
+    return doc_url or None
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="云主机一键向杂志仓库提交 PR 并推送飞书提醒")
     parser.add_argument("--article", required=True, help="写好的杂志文章 .md 文件路径")
@@ -243,6 +441,21 @@ def main() -> None:
         "--serverchan-key",
         default="",
         help="Server酱 SendKey 或推送 URL（也可通过环境变量 SERVERCHAN_KEY 传入，直接推微信）",
+    )
+    parser.add_argument(
+        "--feishu-app-id",
+        default="",
+        help="飞书自建应用 App ID（也可通过环境变量 FEISHU_APP_ID 传入）",
+    )
+    parser.add_argument(
+        "--feishu-app-secret",
+        default="",
+        help="飞书自建应用 App Secret（也可通过环境变量 FEISHU_APP_SECRET 传入）",
+    )
+    parser.add_argument(
+        "--feishu-receive-id",
+        default="",
+        help="飞书接收人 open_id（ou_开头）或群 chat_id（oc_开头）（也可通过 FEISHU_RECEIVE_ID 传入）",
     )
     args = parser.parse_args()
 
@@ -323,7 +536,26 @@ def main() -> None:
         pr_url = pr_res.get("html_url", "")
         print(f"-> PR 创建成功：{pr_url}")
 
-        # 5. 发送飞书与/或微信（Server酱）审稿提醒
+        # 5. 发送飞书（自建应用云文档+私聊卡片 / 群Webhook）与/或微信（Server酱）审稿提醒
+        notified = False
+        f_app_id = (args.feishu_app_id or os.environ.get("FEISHU_APP_ID", "")).strip()
+        f_app_secret = (args.feishu_app_secret or os.environ.get("FEISHU_APP_SECRET", "")).strip()
+        f_receive_id = (args.feishu_receive_id or os.environ.get("FEISHU_RECEIVE_ID", "")).strip()
+        if f_app_id and f_app_secret and f_receive_id:
+            feishu_create_doc_and_notify(
+                app_id=f_app_id,
+                app_secret=f_app_secret,
+                receive_id=f_receive_id,
+                article_title=article_title,
+                subtitle=subtitle,
+                category=category,
+                word_count=word_count,
+                md_text=md_text,
+                pr_url=pr_url,
+                branch_name=branch_name,
+            )
+            notified = True
+
         feishu_url = (args.feishu_webhook or os.environ.get("FEISHU_WEBHOOK_URL", "")).strip()
         if feishu_url and pr_url:
             send_feishu_card(
@@ -335,6 +567,7 @@ def main() -> None:
                 branch_name=branch_name,
                 subtitle=subtitle,
             )
+            notified = True
 
         sc_key = (args.serverchan_key or os.environ.get("SERVERCHAN_KEY", "")).strip()
         if sc_key and pr_url:
@@ -347,8 +580,9 @@ def main() -> None:
                 branch_name=branch_name,
                 subtitle=subtitle,
             )
+            notified = True
 
-        if not feishu_url and not sc_key:
+        if not notified:
             print("-> 未配置飞书或 Server酱通知参数，跳过即时消息推送。")
 
         print("\n" + "=" * 60)
