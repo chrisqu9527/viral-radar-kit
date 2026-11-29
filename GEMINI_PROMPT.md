@@ -46,17 +46,23 @@
 
 ---
 
-## 第四段：按「英文杂志版·头条精选心法」直接生成独立站深度长文（可直传 Astro 上线）
+## 第四段：按「英文杂志版·头条精选心法」成稿 → 自动开 PR + 飞书卡片提醒总编签发（告别 Zip）
 
-当你看完日报、挑中某 1 条（比如第 X 条）想直接写成 **Margin & Myth 英文独立杂志长文** 时，在同一对话里直接回复：
+当你看完日报、挑中某 1 条（比如第 X 条）想直接写成 **Margin & Myth 英文独立杂志长文** 并推送到杂志仓库审稿时，在同一对话里直接回复：
 
-> 请读取仓库中的 `style_guides/margin_myth_english_edition.md`，基于第 **X** 条爆款视频的完整逐字稿、高赞评论，并补充联网核查的一手公开财报/新闻/史料，严格按照这份英文杂志风格指南为我成稿：
-> 1. 先输出并锁死 `fact-sheet.md`（选定 A/B/C/D 变体、3–5 个一手数据锚点、Steelman 反方抗辩压力测试）；
-> 2. 输出 `titles.md`（5 个 65 字符以内的英文杂志级标题 + 副标题）；
-> 3. 输出 `<slug>.md`（1,800–2,800 英文词，顶部带完全符合 Astro 杂志站要求的 YAML Frontmatter，文内标注 2–3 处图表插槽与数据说明；**严格执行英文长破折号 `—` 零容忍、英文 AI 套路词零容忍、单段 ≤4 句**）；
-> 4. 将这 3 个文件打包成 `magazine_draft.zip` 发给我下载。
+> 请更新/克隆仓库 `https://github.com/chrisqu9527/viral-radar-kit.git`，读取 `style_guides/margin_myth_english_edition.md`。基于第 **X** 条爆款视频的完整逐字稿、高赞评论，并补充联网核查的一手公开财报/新闻/史料，严格按英文杂志风格指南成稿并自动交稿：
+> 1. 生成 `fact-sheet.md`（A/B/C/D 变体、3–5 个一手数据锚点、Steelman 反方抗辩压力测试）；
+> 2. 生成 `titles.md`（5 个 65 字符以内的英文杂志级标题 + 副标题）；
+> 3. 生成 `<slug>.md`（1,800–2,800 英文词，顶部带完全符合 Astro 杂志站要求的 YAML Frontmatter；**严格执行英文长破折号 `—` 零容忍、英文 AI 套路词零容忍、单段 ≤4 句**）；
+> 4. **不要打包 zip**！直接设置临时环境变量并运行自动交稿脚本，推送到我的杂志仓库开 PR 并通知飞书：
+>    ```bash
+>    export GITHUB_TOKEN="把你的细粒度GitHub_Token贴这里"
+>    export FEISHU_WEBHOOK_URL="把你的飞书群机器人Webhook贴这里"
+>    python submit_pr.py --article <slug>.md --fact-sheet fact-sheet.md --titles titles.md --repo chrisqu9527/margin-myth-magazine
+>    ```
+> 5. 完成后直接把 PR 链接发给我即可。
 
-*（注：如果要写**中文**头条精选长文，只需把上面指令里的风格文件换成 `style_guides/cshu_toutiao_jingxuan.md` 即可。）*
+*（注：如果要写**中文**头条精选长文，只需把风格文件换成 `style_guides/cshu_toutiao_jingxuan.md` 即可。）*
 
 ---
 
