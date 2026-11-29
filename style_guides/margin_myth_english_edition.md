@@ -72,6 +72,17 @@ Benchmark voice: **The Economist's** dry precision × **Financial Times Weekend'
 
 ---
 
+## 3.5 GEO & SEO Optimization Rules (For Google Search + AI Citation Engines)
+
+To make **Margin & Myth** rank on Google (SEO) and get cited by ChatGPT, Perplexity, and Google AI Overviews (GEO), embed these editorial elements naturally without hurting magazine elegance:
+
+1. **Entity-Rich Subheadings**: Every `##` subheading must name the concrete company, institution, policy, or economic mechanism (e.g., `## How NVIDIA’s Vendor-Financing Loop Works` instead of `## The Deeper Problem`).
+2. **Citability-First Fact Density**: Include at least 3–5 self-contained, verifiable data sentences with explicit entity + metric + year + source (AI search engines extract these directly as citations).
+3. **Structured `keyFigures` & `sources` Frontmatter**: Always populate 3 crisp `keyFigures` cards and 3+ primary public disclosures in `sources` to maximize E-E-A-T authority.
+4. **Clean URL Slug**: Use lowercase hyphenated keyword-rich filenames (e.g., `nvidia-vendor-financing-ai-capex.md`).
+
+---
+
 ## 4. Direct Astro Magazine Output Format
 
 Deliver 3 files packed into a zip:

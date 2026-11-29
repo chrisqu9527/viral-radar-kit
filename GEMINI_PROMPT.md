@@ -7,7 +7,35 @@
 - `social_science`（社科、经济与系统拆解，6 个）
 - `geopolitics`（时政与地缘政治，5 个）
 
-> **安全提示**：不要把你的 `AIza...` 密钥写进公开的 GitHub 仓库，每次放在指令里作为临时环境变量传入即可。
+> **安全提示**：不要把你的密钥写进公开的 GitHub 仓库，每次放在指令里作为临时环境变量传入即可。
+
+---
+
+## ⭐ 最常用：杂志社“10 选 N”批量铺内容模式（专供快速做大独立站 GEO + SEO）
+
+### 第 1 步：让云主机自动扫榜，呈上 10 个编号选题（可直接设成每日定时任务）
+
+> 请在你的远程云主机中执行以下任务：
+> 1. 克隆仓库 `https://github.com/chrisqu9527/viral-radar-kit.git` 并进入目录（官方 API 模式零依赖）；
+> 2. 设置环境变量 `YOUTUBE_API_KEY="把你的AIza密钥贴这里"`，按 5 大赛道各取 Top 2 运行扫描：
+>    `python viral_radar.py --engine api --category all --per-category 2`；
+> 3. 读取 `summary.md`、各目录的高赞评论与官方完整逐字稿，用最简洁的列表给我呈上 **1~10 号候选选题**（每条只需写：编号 + 拟定英文杂志标题 + 核心反常识切口 + 爆款倍率 + GEO/SEO 搜索潜力评分）；
+> 4. **先不要写正文，等我回复编号**（我会直接回你如 `1, 2` 或 `全写`）。
+
+### 第 2 步：你只需回一句编号（如 `1, 2, 5` 或 `全写`），它就批量写完并逐篇推飞书云文档 + 开 PR
+
+> 写第 **【这里填编号，如 1, 2 或 全部】** 篇！
+> 请读取仓库中的 `style_guides/margin_myth_english_edition.md`（严格执行英文头条精选心法 + GEO/SEO 优化 + 0 英文长破折号 `—` + 0 AI 套路词），联网核查一手公开数据后，**逐篇连续执行以下闭环**：
+> 1. 为每篇生成 `fact-sheet.md`、`titles.md` 与 `<slug>.md`（1,800–2,800 英文词，顶部带 Astro Frontmatter）；
+> 2. 每写完一篇，立刻运行交稿脚本自动向我的杂志仓库开 PR、生成飞书云文档并私聊发我审稿卡片：
+>    ```bash
+>    export GITHUB_TOKEN="把你的github_pat密钥贴这里"
+>    export FEISHU_APP_ID="cli_aa8c404979389cef"
+>    export FEISHU_APP_SECRET="把你的飞书AppSecret贴这里"
+>    export FEISHU_RECEIVE_ID="ou_0d050ab39a31a0d860acc4a6ac781d65"
+>    python submit_pr.py --article <slug>.md --fact-sheet fact-sheet.md --titles titles.md --repo chrisqu9527/margin-myth-magazine
+>    ```
+> 3. 全部完成后，给我汇总一份清单（每篇的飞书云文档链接 + GitHub PR 链接）。
 
 ---
 
