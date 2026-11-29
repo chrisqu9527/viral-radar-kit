@@ -1,7 +1,7 @@
 {
   "finance_margin": {
-    "name": "财经与商业调查（专供 Margin & Myth 频道对标）",
-    "target_channel": "Margin & Myth（英文财经商业调查）",
+    "name": "财经与商业调查（专供 Margin & Myth 对标）",
+    "style_guide": "style_guides/margin_and_myth_en.md",
     "channels": [
       {
         "name": "How Money Works",
@@ -47,9 +47,9 @@
       }
     ]
   },
-  "history_humanities": {
-    "name": "历史与人文叙事",
-    "target_channel": "中文历史人文长短视频 / 公众号 / 书稿选题",
+  "history": {
+    "name": "历史叙事与文明兴衰",
+    "style_guide": "style_guides/cshu_chinese_longform.md",
     "channels": [
       {
         "name": "Kings and Generals",
@@ -61,10 +61,10 @@
         "name": "Fall of Civilizations",
         "handle": "@FallofCivilizations",
         "url": "https://www.youtube.com/@FallofCivilizations/videos",
-        "style": "顶级人文纪录片质感，以文明陨落为线索，文学性与史料质感拉满"
+        "style": "顶级历史纪录片质感，以文明陨落为线索，文学性与史料质感拉满"
       },
       {
-        "name": "Epic History TV",
+        "name": "Epic History",
         "handle": "@EpichistoryTv",
         "url": "https://www.youtube.com/@EpichistoryTv/videos",
         "style": "史诗感历史人物与战役纪录片，旁白节奏与情绪递进极佳"
@@ -73,7 +73,7 @@
         "name": "History Matters",
         "handle": "@HistoryMatters",
         "url": "https://www.youtube.com/@HistoryMatters/videos",
-        "style": "短小精悍的反常识历史提问（如“为什么某国没有做某事”），极适合短视频/竖屏切口"
+        "style": "短小精悍的反常识历史提问，极适合短视频/竖屏与微头条切口"
       },
       {
         "name": "Weird History",
@@ -85,13 +85,49 @@
         "name": "toldinstone",
         "handle": "@toldinstone",
         "url": "https://www.youtube.com/@toldinstone/videos",
-        "style": "学者型古代史讲述，从建筑/物件/微观切口以小见大讲古罗马与古代世界"
+        "style": "学者型古代史讲述，从建筑/物件/微观切口以小见大讲古代世界"
+      }
+    ]
+  },
+  "humanities": {
+    "name": "人文、艺术、哲学与叙事",
+    "style_guide": "style_guides/cshu_chinese_longform.md",
+    "channels": [
+      {
+        "name": "The School of Life",
+        "handle": "@theschooloflifetv",
+        "url": "https://www.youtube.com/@theschooloflifetv/videos",
+        "style": "哲学、心理学与现代人精神困境解药，极简插画配温润旁白，极适合人文随笔与文化专栏"
+      },
+      {
+        "name": "Nerdwriter1",
+        "handle": "@Nerdwriter1",
+        "url": "https://www.youtube.com/@Nerdwriter1/videos",
+        "style": "YouTube 视频论文鼻祖，从一幅画、一段演讲或一部电影切入，以小见大拆解审美与文化密码"
+      },
+      {
+        "name": "Great Art Explained",
+        "handle": "@GreatArtExplained",
+        "url": "https://www.youtube.com/@GreatArtExplained/videos",
+        "style": "单幅世界名画与艺术大师深度拆解，把艺术史讲成悬疑故事，视觉与信息密度极高"
+      },
+      {
+        "name": "Pursuit of Wonder",
+        "handle": "@PursuitofWonder",
+        "url": "https://www.youtube.com/@PursuitofWonder/videos",
+        "style": "哲学思想实验、文学与存在主义故事，氛围感极强，极具长尾传播力"
+      },
+      {
+        "name": "Lessons from the Screenplay",
+        "handle": "@LessonsfromtheScreenplay",
+        "url": "https://www.youtube.com/@LessonsfromtheScreenplay/videos",
+        "style": "深度拆解经典电影剧作结构与人物弧线，既能抓影视人文热点，也能反哺脚本写作技法"
       }
     ]
   },
   "social_science": {
     "name": "社科、经济与系统拆解",
-    "target_channel": "深度社科长文 / 知识脱口秀 / B站深度视频",
+    "style_guide": "style_guides/cshu_chinese_longform.md",
     "channels": [
       {
         "name": "Vox",
@@ -133,7 +169,7 @@
   },
   "geopolitics": {
     "name": "时政与地缘政治",
-    "target_channel": "国际时评 / 地缘观察 / 深度专栏",
+    "style_guide": "style_guides/cshu_chinese_longform.md",
     "channels": [
       {
         "name": "Johnny Harris",

@@ -1,41 +1,53 @@
-# Gemini 云主机一键启动指令库（v2 官方合规版）
+# Gemini 云主机一键启动指令库（v3 多领域两段式工作流）
 
-本指令专为 **Gemini 远程云端沙盒** 优化：使用 **YouTube Data API v3** 合规拉取精准播放倍率、高清封面（`thumbnail.jpg`）与 Top 20 高赞评论（`comments.txt`），再由 Gemini 官方通道读取完整逐字稿，**完全不触发 `yt-dlp` 拦截**。
+支持 **5 大细分赛道（29 个已验真顶级频道）**：
+- `finance_margin`（财经与商业调查，7 个）
+- `history`（历史叙事与文明兴衰，6 个）
+- `humanities`（人文、艺术、哲学与叙事，5 个）
+- `social_science`（社科、经济与系统拆解，6 个）
+- `geopolitics`（时政与地缘政治，5 个）
 
-使用前把下面指令里的 `<你的YouTube_API_Key>` 替换成你自己的 `AIza...` 密钥即可（不要把 Key 写进 GitHub 仓库）。
+> **安全提示**：不要把你的 `AIza...` 密钥写进公开的 GitHub 仓库，每次放在指令里作为临时环境变量传入即可。
 
 ---
 
-## 指令 A：专攻 `Margin & Myth` 英文财经频道（最推荐）
+## 第一段：每日全领域爆款雷达（广度扫榜，每天早上自动跑）
 
 > 请在你的远程云主机中执行以下任务：
-> 1. 克隆仓库 `https://github.com/chrisqu9527/viral-radar-kit.git` 并进入目录（官方 API 模式无需安装 `yt-dlp`，直接用 Python 标准库即可运行）；
-> 2. 设置环境变量 `YOUTUBE_API_KEY="<你的YouTube_API_Key>"`，运行官方 API 合规扫描：
->    `python viral_radar.py --engine api --category finance_margin --top 5`；
-> 3. 脚本跑完后，请你**直接读取**输出目录里的 `summary.md` 以及每个 `top_XX` 文件夹中的 `thumbnail.jpg`（高清封面）和 `comments.txt`（高赞评论），并结合你内置的官方 YouTube 逐字稿能力读取这 5 条视频的完整逐字稿；
-> 4. 结合我运营的英文财经与商业调查 YouTube 频道 **Margin & Myth**（风格：真实证据链 + 商业内幕调查 + 克制高级的叙事），输出一份《本周财经爆款拆解与复刻选题报告》：
->    - 逐条拆解这 5 条爆款的：**爆款归因、封面构图与点击率密码、前 15 秒冷启动钩子、评论区情绪痛点与观众追问**；
->    - 基于这 5 条爆款基因，为 **Margin & Myth** 提炼 **3 个可以直接立项的差异化英文选题**（每个选题给出：3 个高点击英文标题 + 封面视觉构图方案 + 前 15 秒英文开场钩子 + 四幕结构大纲）；
-> 5. 最后把生成的 `viral_pack.zip`（含汇总报告、5 张高清封面和 5 份高赞评论）提供给我下载。
+> 1. 克隆仓库 `https://github.com/chrisqu9527/viral-radar-kit.git` 并进入目录（官方 API 模式零依赖，无需安装 `yt-dlp`）；
+> 2. 设置环境变量 `YOUTUBE_API_KEY="把你的AIza密钥贴这里"`，按 5 大赛道各取 Top 2 运行每日全领域扫描：
+>    `python viral_radar.py --engine api --category all --per-category 2`；
+> 3. 脚本跑完后，直接读取 `summary.md` 以及每个 `top_XX` 文件夹里的 `thumbnail.jpg`（高清封面）和 `comments.txt`（高赞评论），并结合你内置的官方 YouTube 逐字稿能力读取这 10 条视频的完整逐字稿；
+> 4. 按【财经 / 历史 / 人文 / 社科 / 时政】5 个栏目分板块输出《今日全领域爆款雷达简报》：
+>    - 每条标明：**爆款倍率、核心反常识切口、内容风格与表现力亮点、评论区观众争议/追问、一句话借鉴建议**；
+>    - 最后从这 10 条里，帮我精选 **1 条最适合 Margin & Myth（英文财经）** 和 **2 条最适合中文历史人文/社科频道** 的当日首选立项推荐；
+> 5. 把生成的 `viral_pack.zip` 发给我下载。
 
 ---
 
-## 指令 B：历史人文 / 社科 / 时政跨平台复刻（供 B站 / 抖音 / 公众号）
+## 第二段：点名某 1 条触发“云端真·看片深度拉片 + 出复刻脚本”
+
+当你看完第一段日报、挑中某 1 条（比如第 2 条）想深扒画面并直接复刻时，在**同一个 Gemini 对话里**直接回复：
+
+> 请直接加载观看第 **X** 条视频的**正片音视频内容**，做一次逐段视听拉片，并读取仓库中对应的风格指南（英文财经读 `style_guides/margin_and_myth_en.md`，中文赛道读 `style_guides/cshu_chinese_longform.md`）：
+> 1. **视听表现力拆解**：重点分析前 15 秒的声画配合、画面视觉风格、图表/B-roll/地图切换频率、情绪转折点的配乐与停顿设计；
+> 2. **差异化复刻方案**：提出 1 个不抄袭、但保留其爆款基因的差异化新角度，列出需要补充查证的公开信源/数据清单；
+> 3. **直接产出可开拍初稿**：严格按对应 `style_guides/` 规范，输出**3 个备选标题 + 封面视觉构图方案 + 完整口播脚本与对应画面分镜表**。
+
+---
+
+## 第三段：单赛道专攻（如专攻 Margin & Myth 英文财经）
 
 > 请在你的远程云主机中执行以下任务：
 > 1. 克隆仓库 `https://github.com/chrisqu9527/viral-radar-kit.git` 并进入目录；
-> 2. 设置环境变量 `YOUTUBE_API_KEY="<你的YouTube_API_Key>"`，运行扫描（可把 `history_humanities` 换成 `social_science`、`geopolitics` 或 `all`）：
->    `python viral_radar.py --engine api --category history_humanities --top 5`；
-> 3. 跑完后直接读取 `summary.md`、每个爆款目录里的 `thumbnail.jpg` 和 `comments.txt`，并用官方通道读取这 5 条视频的完整逐字稿，为我输出：
->    - 每条爆款的**核心反常识切口、叙事骨架、观众为什么在评论区吵起来**；
->    - 挑选最适合中文受众的 **3 个选题**，做“本土化降维复刻”设计：分别给出适合 **B站长视频（8-12分钟）** 和 **抖音竖屏/公众号长文** 的切入角度、3 个中文爆款标题、开头 3 句话钩子，以及需要补充的中国视角/史料案例；
-> 4. 最后把 `viral_pack.zip` 提供给我下载。
+> 2. 设置环境变量 `YOUTUBE_API_KEY="把你的AIza密钥贴这里"`，运行财经赛道扫描：
+>    `python viral_radar.py --engine api --category finance_margin --top 5`；
+> 3. 读取 `summary.md`、各目录的 `thumbnail.jpg` 与 `comments.txt`、以及仓库中的 `style_guides/margin_and_myth_en.md`，结合官方完整逐字稿输出《本周 Margin & Myth 财经爆款拆解与 3 个英文立项方案》，最后把 `viral_pack.zip` 发我下载。
 
 ---
 
-## 补充：本地精准抽帧（需要 4x4 分镜缩略图墙时）
-挑中 1~2 条最想细看画面节奏的视频后，把链接放进本地 `manual_links.txt`，在自己电脑上运行：
-```bash
-python viral_radar.py --engine ytdlp --manual-only
-```
-即可补齐 `storyboard.jpg`（4x4 分镜图墙）。
+## 第四段（彩蛋）：自己剪完样片后的云端视觉诊断
+
+把你剪好的样片（或前 60 秒粗剪）直接拖进 Gemini 对话框，发一句：
+
+> 这是我参考前面拆解的爆款剪出来的样片，请直接观看它的音视频画面，对照对标爆款的节奏和 `style_guides/` 规范，帮我做一轮**前 15 秒留存风险诊断 + 画面信息密度体检 + 具体到秒级的修改建议**。

@@ -23,6 +23,7 @@ import shutil
 import statistics
 import subprocess
 import sys
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -86,14 +87,25 @@ def format_views(views: Optional[int]) -> str:
     return str(views)
 
 
-def http_get_json(url: str, timeout: int = 30) -> Dict[str, Any]:
-    """发起标准 HTTPS GET 请求并解析 JSON"""
-    req = urllib.request.Request(
-        url,
-        headers={"User-Agent": "ViralRadarKit/2.0 (YouTube Data API v3)"},
-    )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
-        return json.loads(resp.read().decode("utf-8", errors="replace"))
+def http_get_json(url: str, timeout: int = 30, retries: int = 2) -> Dict[str, Any]:
+    """发起标准 HTTPS GET 请求并解析 JSON（带偶发超时自动重试）"""
+    last_err: Optional[Exception] = None
+    for attempt in range(retries + 1):
+        try:
+            req = urllib.request.Request(
+                url,
+                headers={"User-Agent": "ViralRadarKit/3.0 (YouTube Data API v3)"},
+            )
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                return json.loads(resp.read().decode("utf-8", errors="replace"))
+        except urllib.error.HTTPError:
+            # HTTP 4xx/5xx 业务错误不盲目重试，直接抛出交由上层处理
+            raise
+        except Exception as e:
+            last_err = e
+            if attempt < retries:
+                time.sleep(1.5)
+    raise last_err if last_err else RuntimeError("请求失败")
 
 
 def download_file(url: str, dest: Path, timeout: int = 30) -> bool:
@@ -791,7 +803,13 @@ def main() -> None:
     parser.add_argument(
         "--category",
         default="all",
-        help="要扫描的赛道：all / finance_margin / history_humanities / social_science / geopolitics",
+        help="要扫描的赛道：all / finance_margin / history / humanities / social_science / geopolitics",
+    )
+    parser.add_argument(
+        "--per-category",
+        type=int,
+        default=0,
+        help="按赛道均衡选取 Top N（如 --category all --per-category 2 表示 5 个赛道各取前 2 条；0 表示全局按倍率取 --top 条）",
     )
     parser.add_argument(
         "--recent", type=int, default=15, help="每个频道拉取最近几期用于算中位数（默认 15）"
@@ -857,7 +875,15 @@ def main() -> None:
             engine=engine,
             api_key=api_key,
         )
-        targets = all_candidates[: args.top]
+        if args.per_category > 0:
+            # 按赛道均衡选取，保证每个领域都有代表性爆款入选
+            targets = []
+            cat_order = list(config.keys()) if args.category == "all" else [args.category]
+            for cat_key in cat_order:
+                cat_items = [c for c in all_candidates if c.get("category") == cat_key]
+                targets.extend(cat_items[: args.per_category])
+        else:
+            targets = all_candidates[: args.top]
 
         manual_extra = load_manual_links(Path(args.manual_file))
         if manual_extra:
