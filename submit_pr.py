@@ -744,7 +744,7 @@ def main() -> None:
         print(f"全部交稿完成（共 {len(parsed_articles)} 篇）！GitHub Actions 体检通过后将自动合并上线：")
         print(f"PR 链接：{pr_url}")
         for item in parsed_articles:
-            print(f"预计上线地址：https://marginandmyth.com/articles/{item['slug']}")
+            print(f"预计上线地址：https://margin.chrisqulab.com/articles/{item['slug']}")
         print("=" * 60)
     finally:
         shutil.rmtree(tmp_root, ignore_errors=True)

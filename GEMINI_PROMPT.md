@@ -13,7 +13,7 @@
 
 ## 🤖 全自动无人值守版（推荐直接设为网页版 Gemini 定时任务 Scheduled Actions）
 
-已配合 `margin-myth-magazine` 的 GitHub Actions 自动体检合并流程：**云主机写完提交 PR → 自动运行 `npm run build` 校验 Frontmatter → 通过后自动合并到 `main` → 30 秒内上线 `https://marginandmyth.com` 并推送飞书云文档备份**。
+已配合 `margin-myth-magazine` 的 GitHub Actions 自动体检合并流程：**云主机写完提交 PR → 自动运行 `npm run build` 校验 Frontmatter → 通过后自动合并到 `main` → 30 秒内上线 `https://margin.chrisqulab.com` 并推送飞书云文档备份**。
 
 直接把下面整段指令复制进网页版 Gemini 定时任务（每天跑一次，默认自动挑 2 篇写完直发）：
 
@@ -32,7 +32,7 @@
 >    export FEISHU_RECEIVE_ID="ou_0d050ab39a31a0d860acc4a6ac781d65"
 >    python submit_pr.py --articles-dir ./drafts --repo chrisqu9527/margin-myth-magazine
 >    ```
-> 7. 完成后给我输出今日自动发布的 2 篇文章中文标题、英文标题、PR 链接以及预计上线地址（`https://marginandmyth.com/articles/<slug>`）。
+> 7. 完成后给我输出今日自动发布的 2 篇文章中文标题、英文标题、PR 链接以及预计上线地址（`https://margin.chrisqulab.com/articles/<slug>`）。
 
 ---
 
