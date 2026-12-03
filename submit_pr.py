@@ -532,11 +532,37 @@ def main() -> None:
         run_git(["git", "config", "user.email", "bot@marginandmyth.com"], repo_dir)
         run_git(["git", "checkout", "-b", branch_name], repo_dir)
 
-        # 2. 拷贝全部文章与可选的事实底稿
+        # 2. 拷贝全部文章、同名封面配图（若有）与可选的事实底稿
         articles_dir = repo_dir / "src" / "content" / "articles"
         articles_dir.mkdir(parents=True, exist_ok=True)
+        images_dir = repo_dir / "public" / "images" / "articles"
+        img_exts = (".webp", ".jpg", ".jpeg", ".png", ".svg")
+
         for item in parsed_articles:
-            shutil.copy2(item["path"], articles_dir / f"{item['slug']}.md")
+            article_text = item["text"]
+            src_dir = item["path"].parent
+            found_img = None
+            for ext in img_exts:
+                cand = src_dir / f"{item['path'].stem}{ext}"
+                if cand.exists():
+                    found_img = cand
+                    break
+            if found_img:
+                images_dir.mkdir(parents=True, exist_ok=True)
+                dest_img_name = f"{item['slug']}{found_img.suffix.lower()}"
+                shutil.copy2(found_img, images_dir / dest_img_name)
+                public_img_path = f"/images/articles/{dest_img_name}"
+                # 若 Frontmatter 尚未声明 coverImage，则自动补齐
+                if "coverImage:" not in article_text[:1500]:
+                    article_text = re.sub(
+                        r"^(---\s*\n.*?)(\n---)",
+                        rf'\1\ncoverImage: "{public_img_path}"\2',
+                        article_text,
+                        count=1,
+                        flags=re.DOTALL,
+                    )
+                print(f"-> 已附带封面配图：{public_img_path}")
+            (articles_dir / f"{item['slug']}.md").write_text(article_text, encoding="utf-8")
 
         # 若批量目录下也有 fact-sheet 文件，一并归档到 editorial_notes/
         if args.articles_dir:
