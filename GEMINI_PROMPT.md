@@ -36,6 +36,45 @@
 
 ---
 
+## 🌙 英文站晚班快评版（每天再补 2 篇，专盯 X 实时异动 + SEC + HN 抢首发）
+
+配合早班定时任务组成 **每日 4 篇（月产 120 篇）** 的 SEO/GEO 高速供稿引擎，直接新建第 2 个网页版 Gemini 定时任务（如每晚 21:00）：
+
+> 请在你的远程云主机中执行今日晚班快评采编发任务（全程无需等我确认，写完后一次性交稿）：
+> 1. 克隆或更新仓库 `https://github.com/chrisqu9527/viral-radar-kit.git` 并进入目录；
+> 2. 运行全网多维情报扫描（自动拉取自有 `invest.chrisqulab.com` 的 X 平台 Grok 高分异动 + SEC EDGAR 8-K/10-Q + Hacker News + Substack）：
+>    `python intel_radar.py`；
+> 3. 先拉取 `https://api.github.com/repos/chrisqu9527/margin-myth-magazine/contents/src/content/articles` 查看线上已有文章列表，**严格避开已写过的相似选题**；
+> 4. 重点从 `output/*_intel/intel_brief.md` 的「零、Grok Bot × X 平台一手实时异动」「二、SEC EDGAR」「三、Hacker News」中精选 **2 个刚发酵、大媒体尚未深挖的突发商业/政策/AI 异动**；
+> 5. 读取 `style_guides/margin_myth_english_edition.md`，联网核查一手财报/法案/新闻后，写 2 篇 1,200–1,800 英文词的深度快评（`category` 选 `"Briefings"` 或 `"AI & Silicon"`，带 `summary` 摘要盒、1 张对比数据表和 `faq`），连同 `<slug>-fact-sheet.md` 保存到 `./drafts/`；**【强制要求·每篇必配】为每篇生成 1 张 16:9 通俗幽默扁平杂志插画（奶油纸底 `#F7F4EC` + 绯红 `#9E2A2B` / 藏青 `#1D3557`，零文字），保存为 `./drafts/<slug>.svg`（或 `<100KB` 的 `.webp`/`.jpg`）**；
+> 6. 2 篇全部写完后，只运行 1 次交稿命令：
+>    ```bash
+>    export GITHUB_TOKEN="把你的github_pat密钥贴这里"
+>    python submit_pr.py --articles-dir ./drafts --repo chrisqu9527/margin-myth-magazine
+>    ```
+> 7. 完成后输出今日晚班自动发布的 2 篇文章中英文标题、PR 链接与上线地址（`https://margin.chrisqulab.com/articles/<slug>`）。
+
+---
+
+## 📊 周末美股与持仓风险体检版（每周五晚自动跑，不发文、只给自己看）
+
+新建一个每周五晚 22:00 的网页版 Gemini 定时任务，直接把你的关注标的贴在括号里（只存在你的私有 Gemini 定时任务中，不进公开仓库）：
+
+> 请在你的远程云主机中执行本周美股与核心关注池的风险体检任务：
+> 1. 克隆或更新仓库 `https://github.com/chrisqu9527/viral-radar-kit.git` 并运行 `python intel_radar.py`，读取 `output/*_intel/intel_brief.md` 中的 X 平台高分异动与 SEC EDGAR 公告；
+> 2. 针对我的核心关注标的：**【在这里填你的关注代码，如 NVDA, MSFT, TSM, AAPL, BABA, 腾讯, 或你的 A 股/港股代码】**，逐一联网核查过去 7 天内是否出现：
+>    - SEC 8-K / 10-Q / 10-K 或港交所/交易所重大公告；
+>    - 财报电话会指引变化、大行评级/目标价大幅调整、产业链上下游砍单/扩产信号；
+>    - 宏观利率、关税或地缘政策对该标的的直接传导；
+> 3. 严格按以下**五类内容分离协议**输出中文《周末持仓与异动风险体检简报》（若某标的本周无实质增量信息，直接标注 **NO EDGE / 无显著变化**，严禁硬凑废话）：
+>    - **一、硬核事实（Facts）**：本周已发生、有明确信源与数字支撑的事件；
+>    - **二、下周关键事件日历（Event Radar）**：财报日、FOMC/CPI、法案表决、解禁或产品发布；
+>    - **三、核心因果假设与证伪信号（Hypotheses）**：哪些看多/看空逻辑本周被强化或出现裂缝；
+>    - **四、概率区间判断（Probabilities）**：给出客观区间（而非拍脑袋喊单）；
+>    - **五、风险警示与操作观察点（Risk Watch）**：仅列出需要警惕的破位/基本面恶化锚点。
+
+---
+
 ## ⭐ 半自动精挑：杂志社“10 选 N”批量铺内容模式（专供快速做大独立站 GEO + SEO）
 
 ### 第 1 步：让云主机自动扫榜，呈上 10 个编号选题（可直接设成每日定时任务）
