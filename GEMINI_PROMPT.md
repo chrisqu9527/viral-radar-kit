@@ -75,6 +75,24 @@
 
 ---
 
+## 🇨🇳 中文内容中台自动供稿版（直推 `https://hub.chrisqulab.com`，供发头条精选 / 公众号 / AI博物志）
+
+新建一个每日定时任务（如每天中午 12:30），让网页版 Gemini 直接把海外爆款与 X 异动写成中文深度长文，自动推到你的内容中台看板（只需 1 个 `HUB_TOKEN`，推完你在中台一键复制富文本发头条/公众号）：
+
+> 请在你的远程云主机中执行今日中文深度内容采编任务，写完后一次性推送到我的内容中台：
+> 1. 克隆或更新仓库 `https://github.com/chrisqu9527/viral-radar-kit.git` 并进入目录；
+> 2. 运行全网多维情报扫描：`python intel_radar.py`（自动拉取 `invest.chrisqulab.com` 的 X 实时异动 + Substack + HN + SEC）；
+> 3. 读取 `style_guides/cshu_toutiao_jingxuan.md`（若要写「AI博物志」则以普通人讲人话口吻拆解 1 个最新高热 AI 工具/趋势），从今日情报里精选 **1 个最有反常识切口与中文读者共鸣的选题**；
+> 4. 联网核查一手公开数据，写出 1 篇 2,500–3,500 字中文深度长文（严禁破折号泛滥、严禁 AI 套话、多用具体案例与硬数字），保存为 `./cn_drafts/<slug>.md`（顶部带 `title` 与 `subtitle` Frontmatter），事实底稿存为 `./cn_drafts/<slug>-fact-sheet.md`，5 个备选标题存为 `./cn_drafts/<slug>-titles.md`；并顺手生成 1 张 16:9 简洁大气的封面图保存为 `./cn_drafts/<slug>.svg`（或 `.jpg`/`.png`）；
+> 5. 全部写完后，运行 1 次中台同步命令（频道可按需改 `"头条精选"` 或 `"AI博物志"`）：
+>    ```bash
+>    export HUB_TOKEN="把你的中台HUB_TOKEN贴这里"
+>    python submit_hub.py --articles-dir ./cn_drafts --account "头条精选"
+>    ```
+> 6. 完成后给我输出文章标题和内容中台链接 `https://hub.chrisqulab.com`。
+
+---
+
 ## ⭐ 半自动精挑：杂志社“10 选 N”批量铺内容模式（专供快速做大独立站 GEO + SEO）
 
 ### 第 1 步：让云主机自动扫榜，呈上 10 个编号选题（可直接设成每日定时任务）
