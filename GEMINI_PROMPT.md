@@ -82,8 +82,8 @@
 > 请在你的远程云主机中执行今日中文深度内容采编任务，写完后一次性推送到我的内容中台：
 > 1. 克隆或更新仓库 `https://github.com/chrisqu9527/viral-radar-kit.git` 并进入目录；
 > 2. 运行全网多维情报扫描：`python intel_radar.py`（自动拉取 `invest.chrisqulab.com` 的 X 实时异动 + Substack + HN + SEC）；
-> 3. 读取 `style_guides/cshu_toutiao_jingxuan.md`（若要写「AI博物志」则以普通人讲人话口吻拆解 1 个最新高热 AI 工具/趋势），从今日情报里精选 **1 个最有反常识切口与中文读者共鸣的选题**；
-> 4. 联网核查一手公开数据，写出 1 篇 2,500–3,500 字中文深度长文（严禁破折号泛滥、严禁 AI 套话、多用具体案例与硬数字），保存为 `./cn_drafts/<slug>.md`（顶部带 `title` 与 `subtitle` Frontmatter），事实底稿存为 `./cn_drafts/<slug>-fact-sheet.md`，5 个备选标题存为 `./cn_drafts/<slug>-titles.md`；并顺手生成 1 张 16:9 简洁大气的封面图保存为 `./cn_drafts/<slug>.svg`（或 `.jpg`/`.png`）；
+> 3. 读取 `style_guides/cshu_toutiao_jingxuan.md` 和 `style_guides/folio_cover_styles.md`，从今日情报里精选 **1 个最有反常识切口与中文读者共鸣的选题**；
+> 4. 联网核查一手公开数据，写出 1 篇 2,500–3,500 字中文深度长文（严禁破折号泛滥、严禁 AI 套话、多用具体案例与硬数字），保存为 `./cn_drafts/<slug>.md`（顶部带 `title` 与 `subtitle` Frontmatter），事实底稿存为 `./cn_drafts/<slug>-fact-sheet.md`，5 个备选标题存为 `./cn_drafts/<slug>-titles.md`；**严格按 `style_guides/folio_cover_styles.md` 的「复古叙事 × 角色漫画融合风（Ligne Claire 清晰墨线复古画报风）」调用原生生图能力生成 1 张 16:9 精致封面图（无文字，人物表情与时代场景有强烈故事张力）保存为 `./cn_drafts/<slug>.png`（或 `.jpg`），并可选生成 1 张同画风的 3–4 格横版漫画图解保存为 `./cn_drafts/<slug>-illus-1.png`**；
 > 5. 全部写完后，运行 1 次中台同步命令（频道可按需改 `"头条精选"` 或 `"AI博物志"`）：
 >    ```bash
 >    export HUB_TOKEN="把你的中台HUB_TOKEN贴这里"

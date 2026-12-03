@@ -157,7 +157,7 @@ def push_one_article(
         raise RuntimeError(f"导入失败：{res}")
     print(f"-> 已推送文章至中台 [{account}]：{title}（ID: {aid}）")
 
-    # 自动查找并上传同名封面图（若有）
+    # 自动查找并上传同名封面图（若有）与正文配图（<slug>-illus-1.* ~ illus-4.*）
     for ext in (".png", ".jpg", ".jpeg", ".webp", ".svg"):
         img_path = article_path.parent / f"{slug}{ext}"
         if img_path.is_file():
@@ -173,6 +173,23 @@ def push_one_article(
             )
             print(f"   ↳ 已附带上传封面图：{remote_name}")
             break
+
+    for idx in range(1, 5):
+        for ext in (".png", ".jpg", ".jpeg", ".webp", ".svg"):
+            illus_path = article_path.parent / f"{slug}-illus-{idx}{ext}"
+            if illus_path.is_file():
+                remote_name = f"illus_{idx}{ext}"
+                mime = mimetypes.guess_type(remote_name)[0] or "application/octet-stream"
+                upload_url = f"{hub_url.rstrip('/')}/api/articles/{aid}/files/{remote_name}"
+                api_request(
+                    upload_url,
+                    token=token,
+                    method="PUT",
+                    data=illus_path.read_bytes(),
+                    content_type=mime,
+                )
+                print(f"   ↳ 已附带上传正文配图：{remote_name}")
+                break
 
     return aid
 
