@@ -86,5 +86,10 @@
       { "ticker": "PLTR", "name": "Palantir", "cik": "0001321655" },
       { "ticker": "TSM", "name": "TSMC", "cik": "0001046179" }
     ]
+  },
+  "x_invest_radar": {
+    "enabled": true,
+    "api_url": "https://invest.chrisqulab.com/api/signals?min_score=4",
+    "max_output": 10
   }
 }

@@ -19,7 +19,7 @@
 
 > 请在你的远程云主机中执行今日全自动采编发任务（全程无需等我确认，写完后一次性交稿）：
 > 1. 克隆或更新仓库 `https://github.com/chrisqu9527/viral-radar-kit.git` 并进入目录；
-> 2. 设置环境变量 `YOUTUBE_API_KEY="把你的AIza密钥贴这里"`，运行 5 大赛道爆款雷达 + 全网多维情报扫描：
+> 2. 设置环境变量 `YOUTUBE_API_KEY="把你的AIza密钥贴这里"`（可选：若要同步拉取自有 Grok Bot 在 `invest.chrisqulab.com` 采集的 X 实时异动信号，顺手加上 `INVEST_RADAR_SITE_TOKEN="你的站点口令"` 和 `INVEST_RADAR_LICENSE_CODE="你的Pro激活码"`），运行 5 大赛道爆款雷达 + 全网多维情报扫描：
 >    `python viral_radar.py --engine api --category all --per-category 2 && python intel_radar.py`；
 > 3. 先拉取 `https://api.github.com/repos/chrisqu9527/margin-myth-magazine/contents/src/content/articles` 查看线上已有文章列表，**避开已写过的相似选题**；
 > 4. 读取 `summary.md`、高赞评论、官方完整逐字稿以及 `output/*_intel/intel_brief.md`，从中自动精选 **2 篇**最具反常识切口、硬核数据支撑和 GEO/SEO 潜力的选题；

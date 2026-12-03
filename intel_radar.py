@@ -14,6 +14,7 @@
 import argparse
 import datetime
 import json
+import os
 import re
 import time
 import urllib.request
@@ -22,12 +23,20 @@ from pathlib import Path
 from typing import Any, Dict, List
 
 
-def http_get_bytes(url: str, user_agent: str = "Mozilla/5.0 (compatible; MarginMythRadar/1.0)", timeout: int = 18) -> bytes:
+def http_get_bytes(
+    url: str,
+    user_agent: str = "Mozilla/5.0 (compatible; MarginMythRadar/1.0)",
+    timeout: int = 18,
+    extra_headers: Dict[str, str] | None = None,
+) -> bytes:
     """发起标准 HTTPS GET 请求并返回字节流（带一次重试）"""
+    headers = {"User-Agent": user_agent}
+    if extra_headers:
+        headers.update(extra_headers)
     last_err = None
     for attempt in range(2):
         try:
-            req = urllib.request.Request(url, headers={"User-Agent": user_agent})
+            req = urllib.request.Request(url, headers=headers)
             with urllib.request.urlopen(req, timeout=timeout) as resp:
                 return resp.read()
         except Exception as e:
@@ -169,6 +178,34 @@ def fetch_sec_filings(cfg: Dict[str, Any]) -> List[Dict[str, str]]:
     return filings
 
 
+def fetch_x_invest_radar(cfg: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """拉取自有 Grok Bot × X 平台高分实时异动信号（invest.chrisqulab.com）"""
+    if not cfg.get("enabled", True):
+        return []
+    api_url = (os.environ.get("INVEST_RADAR_API_URL") or cfg.get("api_url") or "").strip()
+    site_token = (os.environ.get("INVEST_RADAR_SITE_TOKEN") or "").strip()
+    license_code = (os.environ.get("INVEST_RADAR_LICENSE_CODE") or "").strip()
+    if not api_url:
+        return []
+
+    print("-> 正在拉取 Grok Bot × X 平台一手实时异动信号 ...")
+    headers: Dict[str, str] = {"Accept": "application/json"}
+    if site_token:
+        headers["X-Site-Token"] = site_token
+    if license_code:
+        headers["X-License-Code"] = license_code
+
+    try:
+        raw = http_get_bytes(api_url, timeout=15, extra_headers=headers)
+        data = json.loads(raw.decode("utf-8"))
+        items = data.get("items", []) if isinstance(data, dict) else []
+        max_out = int(cfg.get("max_output", 10))
+        return items[:max_out]
+    except Exception as e:
+        print(f"  [提示] 拉取 X 投资早鸟哨兵信号未生效（如需访问口令请设置 INVEST_RADAR_SITE_TOKEN）：{e}")
+        return []
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="全网多维情报雷达（RSS + Substack + HN + SEC）")
     parser.add_argument("--config", default="sources.json", help="信源配置文件路径")
@@ -185,11 +222,34 @@ def main() -> None:
     lines: List[str] = [
         f"# 全网多维财经与科技情报简报（{today}）",
         "",
-        "供与 YouTube 爆款雷达交叉比对，捕捉一手财报异动、硅谷争议与顶级专栏视角。",
+        "供与 YouTube 爆款雷达交叉比对，捕捉一手 X 平台异动、财报公告、硅谷争议与顶级专栏视角。",
         "",
     ]
 
-    # 1. Substack 与独立商业专栏（含金量最高，置顶）
+    # 0. Grok Bot × X 平台一手实时异动信号（比 YouTube 快 24–48 小时，置顶供抢首发）
+    x_signals = fetch_x_invest_radar(cfg.get("x_invest_radar", {}))
+    if x_signals:
+        lines.extend(["## 零、Grok Bot × X 平台一手实时异动信号（抢占首发热点）", ""])
+        for sig in x_signals:
+            score = sig.get("score", "")
+            market = sig.get("market", "")
+            sector = sig.get("sector", "")
+            title = sig.get("title", "未命名信号")
+            summary = sig.get("summary_free", "")
+            deep = sig.get("deep_analysis", "")
+            src_url = sig.get("source_url", "")
+            tickers = ", ".join(sig.get("tickers", []) or [])
+            meta_parts = [p for p in [f"评分 {score}/5" if score else "", market, sector, f"标的: {tickers}" if tickers else ""] if p]
+            meta_str = " | ".join(meta_parts)
+            title_md = f"[{title}]({src_url})" if src_url else title
+            lines.append(f"- **{meta_str}** — {title_md}")
+            if summary:
+                lines.append(f"  - 摘要：{summary}")
+            if deep:
+                lines.append(f"  - 深度逻辑：{deep[:280]}")
+        lines.append("")
+
+    # 1. Substack 与独立商业专栏（含金量最高）
     lines.extend(["## 一、顶级 Substack 与独立商业专栏最新长文", ""])
     for src in cfg.get("rss_substack", []):
         print(f"-> 扫描专栏：{src['name']} ...")
