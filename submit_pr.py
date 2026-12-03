@@ -462,6 +462,11 @@ def main() -> None:
         default="",
         help="飞书接收人 open_id（ou_开头）或群 chat_id（oc_开头）（也可通过 FEISHU_RECEIVE_ID 传入）",
     )
+    parser.add_argument(
+        "--allow-missing-cover",
+        action="store_true",
+        help="允许无封面图提交（默认强制要求每篇文章附带同名 16:9 封面插画）",
+    )
     args = parser.parse_args()
 
     token = (args.github_token or os.environ.get("GITHUB_TOKEN", "")).strip()
@@ -494,6 +499,22 @@ def main() -> None:
     if not article_files:
         print("[错误] 未找到可提交的杂志文章 .md 文件。")
         sys.exit(1)
+
+    # 强制封面图检查：确保每篇新稿都配有同名 16:9 通俗插画（.svg/.webp/.jpg/.png）
+    img_exts = (".svg", ".webp", ".jpg", ".jpeg", ".png")
+    if not args.allow_missing_cover:
+        missing_covers = []
+        for ap in article_files:
+            text_head = ap.read_text(encoding="utf-8")[:1500]
+            has_inline_cover = "coverImage:" in text_head
+            has_sidecar_img = any((ap.parent / f"{ap.stem}{ext}").exists() for ext in img_exts)
+            if not has_inline_cover and not has_sidecar_img:
+                missing_covers.append(ap.name)
+        if missing_covers:
+            print(
+                f"[错误] 以下文章缺少同名 16:9 封面插画（请先生成 <slug>.svg/.webp/.jpg 放在同目录）：{', '.join(missing_covers)}"
+            )
+            sys.exit(1)
 
     parsed_articles: list[Dict[str, Any]] = []
     for ap in article_files:

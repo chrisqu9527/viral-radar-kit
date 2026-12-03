@@ -81,7 +81,8 @@ To make **Margin & Myth** rank on Google (SEO) and get cited by ChatGPT, Perplex
 3. **Executive Summary Capsule (`summary` in Frontmatter)**: Always write a 40–60 word self-contained `summary` answering the core paradox with 1–2 hard figures so AI search engines (ChatGPT Search, Perplexity, Google AI Overviews) can quote it verbatim.
 4. **One Structured Markdown Comparison Table in Body**: Embed at least 1 clean Markdown table comparing financials, market shares, incentives, or historical parallels. AI search engines strongly favor structured tables over raw prose.
 5. **Structured `faq`, `keyFigures` & `sources` Frontmatter**: Always populate 3 crisp `keyFigures` cards, 2–3 high-intent search questions in `faq` (which auto-generate `FAQPage` JSON-LD schema), and 3+ primary public disclosures in `sources` to maximize E-E-A-T authority.
-6. **Clean URL Slug**: Use lowercase hyphenated keyword-rich filenames (e.g., `nvidia-vendor-financing-ai-capex.md`).
+6. **Mandatory 16:9 Editorial Cover Illustration (Every Article)**: Every single article MUST include a matching 16:9 cover illustration file saved beside the Markdown file as `<slug>.svg` (or `<slug>.webp` / `<slug>.jpg`, strictly `<100KB`) and referenced via `coverImage: "/images/articles/<slug>.<ext>"`. Style: approachable, slightly witty flat editorial illustration (*The New Yorker / Vox* feel) on warm cream paper (`#F7F4EC`) with editorial crimson (`#9E2A2B`) and slate navy (`#1D3557`) accents, ZERO text or letters inside the artwork, instantly conveying the story's central irony or contrast.
+7. **Clean URL Slug**: Use lowercase hyphenated keyword-rich filenames (e.g., `nvidia-vendor-financing-ai-capex.md`).
 
 ---
 

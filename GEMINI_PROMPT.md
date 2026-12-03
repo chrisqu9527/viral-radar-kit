@@ -23,7 +23,7 @@
 >    `python viral_radar.py --engine api --category all --per-category 2 && python intel_radar.py`；
 > 3. 先拉取 `https://api.github.com/repos/chrisqu9527/margin-myth-magazine/contents/src/content/articles` 查看线上已有文章列表，**避开已写过的相似选题**；
 > 4. 读取 `summary.md`、高赞评论、官方完整逐字稿以及 `output/*_intel/intel_brief.md`，从中自动精选 **2 篇**最具反常识切口、硬核数据支撑和 GEO/SEO 潜力的选题；
-> 5. 读取 `style_guides/margin_myth_english_edition.md`（严格执行英文头条精选心法 + GEO/SEO 优化 + 0 英文长破折号 `—` + 0 AI 套路词 + 合法 Astro YAML Frontmatter），联网核查一手公开数据后，将 2 篇成稿（每篇 1,800–2,800 英文词，文件名为 `<slug>.md`）及对应 `<slug>-fact-sheet.md` 全部保存到 `./drafts/` 目录；**顺手为每篇文章生成 1 张 16:9 通俗幽默的扁平杂志插画（*The New Yorker / Vox* 风格，奶油纸底 `#F7F4EC` + 绯红/藏青配色，无任何文字，一眼看懂故事反差），压缩为 `<100KB` 的 `<slug>.jpg` 或 `<slug>.webp` 或 `<slug>.svg` 保存在 `./drafts/` 同目录下**（`submit_pr.py` 会自动把同名配图上传并绑定到封面）；
+> 5. 读取 `style_guides/margin_myth_english_edition.md`（严格执行英文头条精选心法 + GEO/SEO 优化 + 0 英文长破折号 `—` + 0 AI 套路词 + 合法 Astro YAML Frontmatter），联网核查一手公开数据后，将 2 篇成稿（每篇 1,800–2,800 英文词，文件名为 `<slug>.md`）及对应 `<slug>-fact-sheet.md` 全部保存到 `./drafts/` 目录；**【强制要求·每篇必配】必须为每一篇文章生成 1 张 16:9 通俗幽默的扁平杂志插画（*The New Yorker / Vox* 风格，奶油纸底 `#F7F4EC` + 绯红 `#9E2A2B` / 藏青 `#1D3557` 配色，图内严禁出现任何文字或字母，一眼看懂故事反差），保存为 `<slug>.svg`（或压缩至 `<100KB` 的 `<slug>.webp` / `<slug>.jpg`）放在 `./drafts/` 同目录下**（未配图会被交稿脚本拦截）；
 > 6. 2 篇全部写完后，**只运行这 1 次批量交稿命令**（提交后 GitHub Actions 会自动构建体检、自动合并并发布上线）：
 >    ```bash
 >    export GITHUB_TOKEN="把你的github_pat密钥贴这里"
