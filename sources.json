@@ -89,7 +89,7 @@
   },
   "x_invest_radar": {
     "enabled": true,
-    "api_url": "https://invest.chrisqulab.com/api/signals?min_score=4",
+    "api_url": "https://invest.chrisqulab.com/api/public/brief?min_score=4&limit=10",
     "max_output": 10
   }
 }
