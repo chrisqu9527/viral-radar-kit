@@ -78,8 +78,10 @@ To make **Margin & Myth** rank on Google (SEO) and get cited by ChatGPT, Perplex
 
 1. **Entity-Rich Subheadings**: Every `##` subheading must name the concrete company, institution, policy, or economic mechanism (e.g., `## How NVIDIA’s Vendor-Financing Loop Works` instead of `## The Deeper Problem`).
 2. **Citability-First Fact Density**: Include at least 3–5 self-contained, verifiable data sentences with explicit entity + metric + year + source (AI search engines extract these directly as citations).
-3. **Structured `keyFigures` & `sources` Frontmatter**: Always populate 3 crisp `keyFigures` cards and 3+ primary public disclosures in `sources` to maximize E-E-A-T authority.
-4. **Clean URL Slug**: Use lowercase hyphenated keyword-rich filenames (e.g., `nvidia-vendor-financing-ai-capex.md`).
+3. **Executive Summary Capsule (`summary` in Frontmatter)**: Always write a 40–60 word self-contained `summary` answering the core paradox with 1–2 hard figures so AI search engines (ChatGPT Search, Perplexity, Google AI Overviews) can quote it verbatim.
+4. **One Structured Markdown Comparison Table in Body**: Embed at least 1 clean Markdown table comparing financials, market shares, incentives, or historical parallels. AI search engines strongly favor structured tables over raw prose.
+5. **Structured `faq`, `keyFigures` & `sources` Frontmatter**: Always populate 3 crisp `keyFigures` cards, 2–3 high-intent search questions in `faq` (which auto-generate `FAQPage` JSON-LD schema), and 3+ primary public disclosures in `sources` to maximize E-E-A-T authority.
+6. **Clean URL Slug**: Use lowercase hyphenated keyword-rich filenames (e.g., `nvidia-vendor-financing-ai-capex.md`).
 
 ---
 
@@ -114,5 +116,11 @@ keyFigures:
 sources:
   - "Primary filing / report 1"
   - "Primary filing / report 2"
+summary: "A 40–60 word self-contained executive summary stating the core structural paradox and 1–2 verified numbers."
+faq:
+  - q: "Why did [Company/Policy] face this structural paradox?"
+    a: "Concise 2-sentence factual answer backed by primary numbers."
+  - q: "How much does [Key Mechanism] actually cost or generate?"
+    a: "Concise 2-sentence factual answer citing the exact filing or report."
 ---
 ```
