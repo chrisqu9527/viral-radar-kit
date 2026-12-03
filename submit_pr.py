@@ -380,7 +380,7 @@ def feishu_create_doc_and_notify(
 
     card_obj = {
         "header": {
-            "title": {"tag": "plain_text", "content": "📰 Margin & Myth 新稿待总编签发"},
+            "title": {"tag": "plain_text", "content": "📰 Margin & Myth 新稿已交稿（体检通过将自动上线）"},
             "template": "carmine",
         },
         "elements": [
@@ -666,7 +666,7 @@ def main() -> None:
                         "header": {
                             "title": {
                                 "tag": "plain_text",
-                                "content": f"📰 Margin & Myth 本批 {len(parsed_articles)} 篇新稿待签发",
+                                "content": f"📰 Margin & Myth 本批 {len(parsed_articles)} 篇新稿已交稿（体检通过自动上线）",
                             },
                             "template": "carmine",
                         },
@@ -741,8 +741,10 @@ def main() -> None:
             print("-> 未配置飞书或 Server酱通知参数，跳过即时消息推送。")
 
         print("\n" + "=" * 60)
-        print(f"全部交稿完成（共 {len(parsed_articles)} 篇）！总编打开 PR 点 Merge 即可全球上线：")
-        print(pr_url)
+        print(f"全部交稿完成（共 {len(parsed_articles)} 篇）！GitHub Actions 体检通过后将自动合并上线：")
+        print(f"PR 链接：{pr_url}")
+        for item in parsed_articles:
+            print(f"预计上线地址：https://marginandmyth.com/articles/{item['slug']}")
         print("=" * 60)
     finally:
         shutil.rmtree(tmp_root, ignore_errors=True)

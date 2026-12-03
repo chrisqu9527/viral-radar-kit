@@ -11,7 +11,32 @@
 
 ---
 
-## ⭐ 最常用：杂志社“10 选 N”批量铺内容模式（专供快速做大独立站 GEO + SEO）
+## 🤖 全自动无人值守版（推荐直接设为网页版 Gemini 定时任务 Scheduled Actions）
+
+已配合 `margin-myth-magazine` 的 GitHub Actions 自动体检合并流程：**云主机写完提交 PR → 自动运行 `npm run build` 校验 Frontmatter → 通过后自动合并到 `main` → 30 秒内上线 `https://marginandmyth.com` 并推送飞书云文档备份**。
+
+直接把下面整段指令复制进网页版 Gemini 定时任务（每天跑一次，默认自动挑 2 篇写完直发）：
+
+> 请在你的远程云主机中执行今日全自动采编发任务（全程无需等我确认，写完后一次性交稿）：
+> 1. 克隆或更新仓库 `https://github.com/chrisqu9527/viral-radar-kit.git` 并进入目录；
+> 2. 设置环境变量 `YOUTUBE_API_KEY="把你的AIza密钥贴这里"`，运行 5 大赛道爆款雷达 + 全网多维情报扫描：
+>    `python viral_radar.py --engine api --category all --per-category 2 && python intel_radar.py`；
+> 3. 先拉取 `https://api.github.com/repos/chrisqu9527/margin-myth-magazine/contents/src/content/articles` 查看线上已有文章列表，**避开已写过的相似选题**；
+> 4. 读取 `summary.md`、高赞评论、官方完整逐字稿以及 `output/*_intel/intel_brief.md`，从中自动精选 **2 篇**最具反常识切口、硬核数据支撑和 GEO/SEO 潜力的选题；
+> 5. 读取 `style_guides/margin_myth_english_edition.md`（严格执行英文头条精选心法 + GEO/SEO 优化 + 0 英文长破折号 `—` + 0 AI 套路词 + 合法 Astro YAML Frontmatter），联网核查一手公开数据后，将 2 篇成稿（每篇 1,800–2,800 英文词，文件名为 `<slug>.md`）及对应 `<slug>-fact-sheet.md` 全部保存到 `./drafts/` 目录；
+> 6. 2 篇全部写完后，**只运行这 1 次批量交稿命令**（提交后 GitHub Actions 会自动构建体检、自动合并并发布上线）：
+>    ```bash
+>    export GITHUB_TOKEN="把你的github_pat密钥贴这里"
+>    export FEISHU_APP_ID="cli_aa8c404979389cef"
+>    export FEISHU_APP_SECRET="把你的飞书AppSecret贴这里"
+>    export FEISHU_RECEIVE_ID="ou_0d050ab39a31a0d860acc4a6ac781d65"
+>    python submit_pr.py --articles-dir ./drafts --repo chrisqu9527/margin-myth-magazine
+>    ```
+> 7. 完成后给我输出今日自动发布的 2 篇文章中文标题、英文标题、PR 链接以及预计上线地址（`https://marginandmyth.com/articles/<slug>`）。
+
+---
+
+## ⭐ 半自动精挑：杂志社“10 选 N”批量铺内容模式（专供快速做大独立站 GEO + SEO）
 
 ### 第 1 步：让云主机自动扫榜，呈上 10 个编号选题（可直接设成每日定时任务）
 
